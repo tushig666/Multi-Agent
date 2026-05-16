@@ -50,20 +50,20 @@ const GraphDataNodes = () => {
       x: Math.random() * 100,
       y: Math.random() * 100,
       delay: Math.random() * 5, 
-      duration: Math.random() * 3 + 3, // Slower, more balanced cycle (3s - 6s)
+      duration: Math.random() * 3 + 3, // Slower, more balanced cycle
       size: Math.random() * 2 + 1,
     }));
     setDots(newDots);
   }, []);
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
+    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-80">
       {dots.map((dot, i) => (
         <motion.div
           key={i}
           initial={{ opacity: 0, scale: 0 }}
           animate={{ 
-            opacity: [0, 0.7, 0],
+            opacity: [0, 1, 0], // Set peak opacity to 1 as requested
             scale: [0.5, 1, 0.5],
           }}
           transition={{
@@ -80,7 +80,7 @@ const GraphDataNodes = () => {
             height: `${dot.size}px`,
             backgroundColor: '#bae6fd', // Brighter light sky blue
             borderRadius: '50%',
-            boxShadow: '0 0 12px #bae6fd, 0 0 25px #38bdf8', // Deep light blue glow
+            boxShadow: '0 0 15px #bae6fd, 0 0 30px #38bdf8', // Enhanced brighter glow
           }}
         />
       ))}
