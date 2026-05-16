@@ -28,7 +28,6 @@ export const PlaybackControls = () => {
   const [barHeights, setBarHeights] = useState<number[]>([]);
 
   useEffect(() => {
-    // Generate random heights only on the client to avoid hydration mismatch
     setBarHeights(Array.from({ length: 120 }).map(() => Math.random() * 80 + 10));
   }, []);
 
@@ -104,7 +103,6 @@ export const PlaybackControls = () => {
           <span className="text-primary font-mono">{messages.length} Events Logged</span>
         </div>
         <div className="relative h-12 bg-secondary/30 rounded-lg overflow-hidden border border-white/5">
-          {/* Timeline segments visualization */}
           <div className="absolute inset-0 flex items-end gap-[2px] px-2 opacity-30">
             {barHeights.map((height, i) => (
               <div 
@@ -117,7 +115,6 @@ export const PlaybackControls = () => {
               />
             ))}
           </div>
-          {/* Progress bar */}
           <motion.div 
             className="absolute top-0 bottom-0 left-0 bg-primary/20 border-r-2 border-primary z-10"
             style={{ width: `${Math.min(100, messages.length)}%` }}

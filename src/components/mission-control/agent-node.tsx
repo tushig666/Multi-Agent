@@ -69,7 +69,6 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
           data?.status === 'error' && "border-destructive/50"
         )}
       >
-        {/* Glowing background for active state */}
         <AnimatePresence>
           {isBusy && (
             <motion.div

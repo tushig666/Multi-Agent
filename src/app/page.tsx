@@ -24,21 +24,18 @@ import {
 import { ReactFlowProvider } from 'reactflow';
 
 export default function MissionControlPage() {
-  // Initialize the simulation engine
   useSimulation();
 
   const [syncTime, setSyncTime] = useState<string>("");
 
   useEffect(() => {
-    // Set the sync time on the client to avoid hydration mismatch
     setSyncTime(new Date().toLocaleTimeString());
   }, []);
 
   return (
-    <main className="relative min-h-screen w-screen bg-background overflow-y-auto flex flex-col p-4 gap-4">
+    <main className="relative min-h-screen w-screen bg-background flex flex-col p-4 gap-4 overflow-y-auto">
       <GridBackground />
 
-      {/* Header Bar */}
       <header className="relative z-10 flex items-center justify-between px-6 py-3 glass-panel rounded-xl">
         <div className="flex items-center gap-8">
           <div className="flex items-center gap-3">
@@ -100,10 +97,7 @@ export default function MissionControlPage() {
         </div>
       </header>
 
-      {/* Main Grid Layout */}
       <div className="relative z-10 flex-1 grid grid-cols-12 auto-rows-min lg:grid-rows-6 gap-4 min-h-0">
-        
-        {/* Graph Canvas - Takes up bulk of space */}
         <section className="col-span-12 lg:col-span-8 row-span-4 glass-panel rounded-xl overflow-hidden relative min-h-[400px]">
           <ReactFlowProvider>
             <CollaborationGraph />
@@ -116,29 +110,23 @@ export default function MissionControlPage() {
           </div>
         </section>
 
-        {/* Sidebar - Agent Control */}
         <aside className="col-span-12 lg:col-span-4 row-span-4">
           <AgentInspector />
         </aside>
 
-        {/* Terminal - Bottom Left */}
         <section className="col-span-12 lg:col-span-6 row-span-2 min-h-[250px]">
           <TerminalPanel />
         </section>
 
-        {/* Metrics - Bottom Middle */}
         <section className="col-span-12 lg:col-span-3 row-span-2 min-h-[250px]">
           <MetricsPanel />
         </section>
 
-        {/* Timeline & Controls - Bottom Right */}
         <section className="col-span-12 lg:col-span-3 row-span-2 min-h-[250px]">
           <PlaybackControls />
         </section>
-
       </div>
 
-      {/* Footer Branding */}
       <footer className="relative z-10 flex items-center justify-between px-2 py-4 text-[10px] text-muted-foreground uppercase font-bold tracking-[0.3em] mt-auto">
         <div className="flex items-center gap-4">
           <span>&copy; 2025 Multi-Agent Systems Corp</span>

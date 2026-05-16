@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useCallback, useMemo, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import ReactFlow, { 
   Background, 
   Controls, 
@@ -12,11 +12,13 @@ import ReactFlow, {
   Connection,
   Edge,
   MarkerType,
-  ReactFlowProvider
+  Panel
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { AgentNode } from './agent-node';
 import { useMissionStore } from '@/stores/mission-store';
+import { Map, EyeOff } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const nodeTypes = {
   agentNode: AgentNode,
@@ -39,8 +41,8 @@ export const CollaborationGraph = () => {
   const { agents, messages } = useMissionStore();
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  const [showMiniMap, setShowMiniMap] = useState(true);
 
-  // Sync node data with store
   useEffect(() => {
     setNodes((nds) => 
       nds.map((node) => ({
@@ -50,7 +52,6 @@ export const CollaborationGraph = () => {
     );
   }, [agents, setNodes]);
 
-  // Sync edges with messages (visualization of transmission)
   useEffect(() => {
     if (messages.length === 0) return;
     
@@ -74,12 +75,10 @@ export const CollaborationGraph = () => {
     };
 
     setEdges((eds) => {
-      // Keep only last 10 connections to avoid clutter
       const limitedEds = eds.slice(-9);
       return addEdge(newEdge, limitedEds);
     });
 
-    // Remove edge after animation completes (simulated transfer)
     const timer = setTimeout(() => {
       setEdges((eds) => eds.filter(e => e.id !== newEdgeId));
     }, 4000);
@@ -109,11 +108,25 @@ export const CollaborationGraph = () => {
           className="bg-secondary/80 border-white/5 rounded-lg fill-white" 
           showInteractive={false}
         />
-        <MiniMap 
-          className="bg-secondary/50 border-white/5 rounded-lg" 
-          maskColor="rgba(0,0,0,0.3)"
-          nodeColor={(n) => '#2494D9'}
-        />
+        
+        <Panel position="bottom-right" className="flex flex-col items-end gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setShowMiniMap(!showMiniMap)}
+            className="bg-secondary/80 border-white/5 hover:bg-secondary text-muted-foreground hover:text-primary mb-2 shadow-lg"
+            title={showMiniMap ? "Hide MiniMap" : "Show MiniMap"}
+          >
+            {showMiniMap ? <EyeOff className="w-4 h-4" /> : <Map className="w-4 h-4" />}
+          </Button>
+          {showMiniMap && (
+            <MiniMap 
+              className="bg-secondary/50 border-white/5 rounded-lg !m-0" 
+              maskColor="rgba(0,0,0,0.3)"
+              nodeColor={() => '#2494D9'}
+            />
+          )}
+        </Panel>
       </ReactFlow>
     </div>
   );
