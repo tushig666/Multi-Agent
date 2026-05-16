@@ -15,7 +15,8 @@ import {
   Zap,
   Clock,
   ArrowDownCircle,
-  ArrowUpCircle
+  ArrowUpCircle,
+  Link2
 } from 'lucide-react';
 import { Agent, AgentRole } from '@/types/mission';
 import { cn } from '@/lib/utils';
@@ -57,27 +58,30 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
   const isBusy = data?.status && data.status !== 'idle' && data.status !== 'completed';
 
   return (
-    <div className="relative group">
-      {/* Visual Input Hub Indicator */}
-      <div className="absolute -top-8 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-40 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
-        <ArrowDownCircle className="w-4 h-4 text-accent animate-bounce" />
-        <span className="text-[8px] font-bold text-accent uppercase tracking-tighter">Inbound Hub</span>
+    <div className="relative group p-6">
+      {/* Target handle (Inward) - Top Hub */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2 flex flex-col items-center z-50">
+        <Handle 
+          type="target" 
+          position={Position.Top} 
+          className="!relative !inset-0 !translate-x-0 !translate-y-0"
+        />
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.6 }}
+          className="mt-1 text-[8px] font-black text-accent uppercase tracking-tighter"
+        >
+          Input
+        </motion.div>
       </div>
-      
-      {/* Target handle (Inward) */}
-      <Handle 
-        type="target" 
-        position={Position.Top} 
-        className="!bg-accent shadow-[0_0_20px_rgba(77,244,244,0.8)] !w-5 !h-5 !-top-2.5 hover:!scale-150 transition-transform" 
-      />
       
       <motion.div 
         layout
         className={cn(
           "w-64 glass-panel p-4 rounded-xl relative overflow-hidden transition-all duration-300",
-          isBusy ? "border-primary/50 shadow-[0_0_20px_rgba(36,148,217,0.2)]" : "border-white/5",
+          isBusy ? "border-primary/50 shadow-[0_0_30px_rgba(36,148,217,0.3)]" : "border-white/5",
           data?.status === 'error' && "border-destructive/50",
-          "hover:border-primary/40"
+          "hover:border-primary/40 group-hover:shadow-[0_0_40px_rgba(36,148,217,0.2)]"
         )}
       >
         <AnimatePresence>
@@ -129,7 +133,7 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
 
         <div className="space-y-2 relative z-10">
           <div className="flex justify-between items-center text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
-            <span>Orchestration Efficiency</span>
+            <span>Confidence</span>
             <span className="text-primary">{((data?.confidence || 0) * 100).toFixed(0)}%</span>
           </div>
           <div className="h-1 bg-secondary rounded-full overflow-hidden">
@@ -140,31 +144,35 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
             />
           </div>
         </div>
-
-        {data?.activeTasks && data.activeTasks.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-white/5 space-y-1 relative z-10">
-            {data.activeTasks.slice(0, 1).map((task, i) => (
-              <div key={i} className="text-[11px] text-primary/70 italic flex items-center gap-2">
-                <div className="w-1 h-1 bg-primary rounded-full animate-ping" />
-                <span className="truncate">{task}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </motion.div>
 
-      {/* Visual Output Hub Indicator */}
-      <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-60 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
-        <span className="text-[9px] font-bold text-primary uppercase tracking-[0.2em] mb-1 glow-text">Pull String</span>
-        <ArrowUpCircle className="w-4 h-4 text-primary animate-pulse" />
+      {/* Source handle (Outward) - Bottom Hub */}
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-2 flex flex-col items-center z-50">
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.6 }}
+          className="mb-1 text-[8px] font-black text-primary uppercase tracking-tighter"
+        >
+          Output
+        </motion.div>
+        <Handle 
+          type="source" 
+          position={Position.Bottom} 
+          className="!relative !inset-0 !translate-x-0 !translate-y-0"
+        />
       </div>
 
-      {/* Source handle (Outward) */}
-      <Handle 
-        type="source" 
-        position={Position.Bottom} 
-        className="!bg-primary shadow-[0_0_20px_rgba(36,148,217,0.8)] !w-5 !h-5 !-bottom-2.5 hover:!scale-150 transition-transform" 
-      />
+      {/* GUIDANCE OVERLAY ON HOVER */}
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.8 }}
+        whileHover={{ opacity: 1, scale: 1 }}
+        className="absolute inset-0 border-2 border-primary/20 rounded-2xl pointer-events-none flex items-center justify-center bg-primary/5 backdrop-blur-[2px] z-20"
+      >
+        <div className="bg-primary text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 shadow-2xl">
+          <Link2 className="w-3 h-3" />
+          Pull to Orchestrate
+        </div>
+      </motion.div>
     </div>
   );
 });

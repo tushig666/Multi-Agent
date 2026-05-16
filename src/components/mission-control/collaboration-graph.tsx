@@ -10,12 +10,14 @@ import ReactFlow, {
   Edge,
   MarkerType,
   Panel,
-  ConnectionMode
+  ConnectionMode,
+  addEdge,
+  Connection
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { AgentNode } from './agent-node';
 import { useMissionStore } from '@/stores/mission-store';
-import { Map, EyeOff, Activity, Share2 } from 'lucide-react';
+import { Map, EyeOff, Activity, Share2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -46,25 +48,25 @@ const GraphDataNodes = () => {
 
   useEffect(() => {
     // Generate bars on client mount only to fix hydration
-    const newDots = Array.from({ length: 100 }).map(() => ({
+    const newDots = Array.from({ length: 120 }).map(() => ({
       x: Math.random() * 100,
       y: Math.random() * 100,
-      delay: Math.random() * 5, 
-      duration: Math.random() * 4 + 4,
-      size: Math.random() * 2 + 1,
+      delay: Math.random() * 4, 
+      duration: Math.random() * 6 + 4,
+      size: Math.random() * 3 + 1.5,
     }));
     setDots(newDots);
   }, []);
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
+    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-60">
       {dots.map((dot, i) => (
         <motion.div
           key={i}
           initial={{ opacity: 0, scale: 0 }}
           animate={{ 
-            opacity: [0, 0.8, 0],
-            scale: [0.5, 1, 0.5],
+            opacity: [0, 1, 0],
+            scale: [0.3, 1.2, 0.3],
           }}
           transition={{
             duration: dot.duration,
@@ -78,9 +80,9 @@ const GraphDataNodes = () => {
             top: `${dot.y}%`,
             width: `${dot.size}px`,
             height: `${dot.size}px`,
-            backgroundColor: '#87CEEB',
+            backgroundColor: '#00d2ff',
             borderRadius: '50%',
-            boxShadow: '0 0 10px #0ea5e9, 0 0 20px #38bdf8',
+            boxShadow: '0 0 15px #00d2ff, 0 0 30px #00d2ff',
           }}
         />
       ))}
@@ -122,24 +124,27 @@ export const CollaborationGraph = () => {
       animated: true,
       style: { 
         stroke: msg.priority === 'high' ? '#4DF4F4' : '#2494D9', 
-        strokeWidth: 4,
-        filter: msg.priority === 'high' 
-          ? 'drop-shadow(0 0 15px rgba(77, 244, 244, 0.9))' 
-          : 'drop-shadow(0 0 10px rgba(36, 148, 217, 0.6))'
+        strokeWidth: 5,
+        filter: 'drop-shadow(0 0 12px rgba(36, 148, 217, 0.8))'
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
         color: msg.priority === 'high' ? '#4DF4F4' : '#2494D9',
-        width: 25,
-        height: 25,
+        width: 30,
+        height: 30,
       },
     }));
 
-    setEdges(newEdges);
+    // Merge with existing edges to maintain manual connections optimistically
+    setEdges((currentEdges) => {
+      const edgeMap = new Map();
+      [...currentEdges, ...newEdges].forEach(e => edgeMap.set(`${e.source}-${e.target}`, e));
+      return Array.from(edgeMap.values());
+    });
   }, [firebaseMessages, setEdges]);
 
   const onConnect = useCallback(
-    (params: any) => {
+    (params: Connection) => {
       if (!db || !params.source || !params.target) return;
 
       if (!user) {
@@ -151,10 +156,31 @@ export const CollaborationGraph = () => {
         return;
       }
 
+      // Optimistic UI update - Like n8n, show the link immediately
+      const newEdge: Edge = {
+        id: `manual-edge-${Date.now()}`,
+        source: params.source,
+        target: params.target,
+        animated: true,
+        style: { 
+          stroke: '#4DF4F4', 
+          strokeWidth: 6,
+          filter: 'drop-shadow(0 0 20px #4DF4F4)'
+        },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: '#4DF4F4',
+          width: 30,
+          height: 30,
+        },
+      };
+
+      setEdges((eds) => addEdge(newEdge, eds));
+
       const messageData = {
         senderId: params.source,
         receiverId: params.target,
-        content: `Manual linkage established between ${params.source} and ${params.target}.`,
+        content: `Manual linkage established. Topology sync in progress.`,
         timestamp: serverTimestamp(),
         priority: 'high'
       };
@@ -170,11 +196,11 @@ export const CollaborationGraph = () => {
         });
         
       toast({
-        title: "Link Established",
-        description: "Synchronizing orchestration string across nodes...",
+        title: "Orchestration Link established",
+        description: "Neural string locked. Propagating context...",
       });
     },
-    [db, user, toast]
+    [db, user, toast, setEdges]
   );
 
   return (
@@ -191,8 +217,12 @@ export const CollaborationGraph = () => {
         snapToGrid={true}
         snapGrid={[20, 20]}
         connectionMode={ConnectionMode.Loose}
-        connectionLineType="smoothstep"
+        connectionLineType="default" // BEZIER curves like n8n
         className="bg-transparent"
+        defaultEdgeOptions={{
+          type: 'default',
+          animated: true,
+        }}
       >
         <Background color="#ffffff05" gap={20} />
         <Controls 
@@ -205,11 +235,11 @@ export const CollaborationGraph = () => {
             <motion.div 
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-2 px-3 py-2 bg-accent/20 border border-accent/40 rounded-lg backdrop-blur-md shadow-[0_0_20px_rgba(77,244,244,0.2)]"
+              className="flex items-center gap-2 px-4 py-2 bg-primary/20 border border-primary/40 rounded-full backdrop-blur-md shadow-[0_0_30px_rgba(36,148,217,0.3)]"
             >
-              <Share2 className="w-4 h-4 text-accent animate-pulse" />
-              <span className="text-[11px] font-black text-accent uppercase tracking-widest">
-                Pull strings to Orchestrate
+              <Zap className="w-4 h-4 text-primary animate-pulse" />
+              <span className="text-[11px] font-black text-primary uppercase tracking-[0.2em]">
+                Pull Strings to Orchestrate
               </span>
             </motion.div>
           </div>
@@ -220,9 +250,9 @@ export const CollaborationGraph = () => {
             variant="outline"
             size="icon"
             onClick={() => setShowMiniMap(!showMiniMap)}
-            className="bg-secondary/90 border-white/10 hover:bg-secondary text-muted-foreground hover:text-primary shadow-2xl"
+            className="bg-secondary/90 border-white/10 hover:bg-secondary text-muted-foreground hover:text-primary shadow-2xl rounded-full w-12 h-12"
           >
-            {showMiniMap ? <EyeOff className="w-4 h-4" /> : <Map className="w-4 h-4" />}
+            {showMiniMap ? <EyeOff className="w-5 h-5" /> : <Map className="w-5 h-5" />}
           </Button>
           {showMiniMap && (
             <motion.div 
