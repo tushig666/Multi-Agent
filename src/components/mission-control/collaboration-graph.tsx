@@ -52,21 +52,21 @@ const GraphDataNodes = () => {
       x: Math.random() * 100,
       y: Math.random() * 100,
       delay: Math.random() * 4, 
-      duration: Math.random() * 8 + 6, // Slower pulse duration
-      size: Math.random() * 2 + 1, // Lighter, smaller dots
+      duration: Math.random() * 8 + 6, // Rhythmic pulse duration
+      size: Math.random() * 2 + 1.5, // Slightly larger for more presence
     }));
     setDots(newDots);
   }, []);
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
+    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-100">
       {dots.map((dot, i) => (
         <motion.div
           key={i}
           initial={{ opacity: 0, scale: 0 }}
           animate={{ 
             opacity: [0, 1, 0], // Reached full opacity 1 at peak
-            scale: [0.3, 1.1, 0.3],
+            scale: [0.3, 1.2, 0.3],
           }}
           transition={{
             duration: dot.duration,
@@ -80,9 +80,9 @@ const GraphDataNodes = () => {
             top: `${dot.y}%`,
             width: `${dot.size}px`,
             height: `${dot.size}px`,
-            backgroundColor: '#bae6fd', // Brighter, lighter blue (sky-200)
+            backgroundColor: '#e0f2fe', // Brightest sky-50 blue
             borderRadius: '50%',
-            boxShadow: '0 0 10px #bae6fd, 0 0 20px #7dd3fc', // Lighter electric blue glow
+            boxShadow: '0 0 12px #7dd3fc, 0 0 24px #38bdf8', // Intense electric blue glow
           }}
         />
       ))}
@@ -136,7 +136,6 @@ export const CollaborationGraph = () => {
     }));
 
     // Merge with existing edges to maintain manual connections optimistically
-    // We use native Map here, so MapIcon should not shadow it.
     setEdges((currentEdges) => {
       const edgeMap = new Map();
       [...currentEdges, ...newEdges].forEach(e => edgeMap.set(`${e.source}-${e.target}`, e));
