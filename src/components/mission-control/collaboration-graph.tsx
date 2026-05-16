@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -52,8 +53,8 @@ const GraphDataNodes = () => {
       x: Math.random() * 100,
       y: Math.random() * 100,
       delay: Math.random() * 4, 
-      duration: Math.random() * 8 + 6, // Rhythmic pulse duration
-      size: Math.random() * 2 + 1.5, // Slightly larger for more presence
+      duration: Math.random() * 10 + 8, // Rhythmic cinematic pulse
+      size: Math.random() * 2.5 + 1.5, // Larger for more presence
     }));
     setDots(newDots);
   }, []);
@@ -65,7 +66,7 @@ const GraphDataNodes = () => {
           key={i}
           initial={{ opacity: 0, scale: 0 }}
           animate={{ 
-            opacity: [0, 1, 0], // Reached full opacity 1 at peak
+            opacity: [0, 1, 0], 
             scale: [0.3, 1.2, 0.3],
           }}
           transition={{
@@ -80,9 +81,9 @@ const GraphDataNodes = () => {
             top: `${dot.y}%`,
             width: `${dot.size}px`,
             height: `${dot.size}px`,
-            backgroundColor: '#e0f2fe', // Brightest sky-50 blue
+            backgroundColor: '#00f6ff', // High-intensity Neon Cyan
             borderRadius: '50%',
-            boxShadow: '0 0 12px #7dd3fc, 0 0 24px #38bdf8', // Intense electric blue glow
+            boxShadow: '0 0 15px #00f6ff, 0 0 30px #2494D9', // Intense neon blue radiance
           }}
         />
       ))}
@@ -135,7 +136,7 @@ export const CollaborationGraph = () => {
       },
     }));
 
-    // Merge with existing edges to maintain manual connections optimistically
+    // Use a native JS Map to track edges and avoid Lucide Map icon conflict
     setEdges((currentEdges) => {
       const edgeMap = new Map();
       [...currentEdges, ...newEdges].forEach(e => edgeMap.set(`${e.source}-${e.target}`, e));
@@ -217,7 +218,7 @@ export const CollaborationGraph = () => {
         snapToGrid={true}
         snapGrid={[20, 20]}
         connectionMode={ConnectionMode.Loose}
-        connectionLineType="default" // BEZIER curves like n8n
+        connectionLineType="default" 
         className="bg-transparent"
         defaultEdgeOptions={{
           type: 'default',
