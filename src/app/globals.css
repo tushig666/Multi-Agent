@@ -68,41 +68,52 @@
 
 /* Enhanced React Flow Handles */
 .react-flow__handle {
-  width: 16px !important;
-  height: 16px !important;
+  width: 24px !important;
+  height: 24px !important;
   background: hsl(var(--primary)) !important;
-  border: 2px solid #fff !important;
-  box-shadow: 0 0 15px hsl(var(--primary)), 0 0 5px #fff !important;
-  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s ease-in-out;
+  border: 3px solid #fff !important;
+  box-shadow: 0 0 15px hsl(var(--primary)), 0 0 30px hsl(var(--primary)), 0 0 5px #fff !important;
+  transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   cursor: crosshair !important;
   z-index: 50 !important;
+  border-radius: 50% !important;
 }
 
 .react-flow__handle:hover {
-  transform: scale(1.6);
-  box-shadow: 0 0 20px hsl(var(--primary)), 0 0 30px hsl(var(--accent)), 0 0 10px #fff !important;
+  transform: scale(1.4) !important;
+  box-shadow: 0 0 25px hsl(var(--primary)), 0 0 40px hsl(var(--accent)), 0 0 10px #fff !important;
+  background: hsl(var(--accent)) !important;
 }
 
 .react-flow__handle-top {
   background: hsl(var(--accent)) !important;
-  box-shadow: 0 0 15px hsl(var(--accent)), 0 0 5px #fff !important;
+  box-shadow: 0 0 15px hsl(var(--accent)), 0 0 30px hsl(var(--accent)), 0 0 5px #fff !important;
 }
 
+/* THE "STRING" STYLING - PERSISTENT EDGES */
 .react-flow__edge-path {
-  stroke-width: 3;
-  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 4 !important;
+  stroke: hsl(var(--primary)) !important;
+  filter: drop-shadow(0 0 8px hsl(var(--primary))) drop-shadow(0 0 12px hsl(var(--accent)));
+  transition: stroke 0.3s ease, stroke-width 0.3s ease;
 }
 
+.react-flow__edge.animated .react-flow__edge-path {
+  stroke-dasharray: 10, 5;
+  animation: dash 1s linear infinite;
+}
+
+/* THE CONNECTION LINE WHILE DRAGGING */
 .react-flow__connection-path {
   stroke: hsl(var(--accent)) !important;
-  stroke-width: 4 !important;
-  stroke-dasharray: 8, 4;
-  animation: dash 0.6s linear infinite;
-  filter: drop-shadow(0 0 10px hsl(var(--accent)));
+  stroke-width: 6 !important;
+  stroke-dasharray: 12, 6;
+  animation: dash 0.4s linear infinite;
+  filter: drop-shadow(0 0 15px hsl(var(--accent))) drop-shadow(0 0 5px #fff);
 }
 
 @keyframes dash {
-  from { stroke-dashoffset: 12; }
+  from { stroke-dashoffset: 24; }
   to { stroke-dashoffset: 0; }
 }
 

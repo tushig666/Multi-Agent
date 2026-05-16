@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -46,24 +45,25 @@ const GraphDataNodes = () => {
   const [dots, setDots] = useState<{ x: number; y: number; delay: number; duration: number; size: number }[]>([]);
 
   useEffect(() => {
-    const newDots = Array.from({ length: 120 }).map(() => ({
+    // Generate bars on client mount only to fix hydration
+    const newDots = Array.from({ length: 100 }).map(() => ({
       x: Math.random() * 100,
       y: Math.random() * 100,
-      delay: Math.random() * 3, 
-      duration: Math.random() * 3 + 3,
-      size: Math.random() * 3 + 1.5,
+      delay: Math.random() * 5, 
+      duration: Math.random() * 4 + 4,
+      size: Math.random() * 2 + 1,
     }));
     setDots(newDots);
   }, []);
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-100">
+    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
       {dots.map((dot, i) => (
         <motion.div
           key={i}
           initial={{ opacity: 0, scale: 0 }}
           animate={{ 
-            opacity: [0, 1, 0],
+            opacity: [0, 0.8, 0],
             scale: [0.5, 1, 0.5],
           }}
           transition={{
@@ -80,7 +80,7 @@ const GraphDataNodes = () => {
             height: `${dot.size}px`,
             backgroundColor: '#87CEEB',
             borderRadius: '50%',
-            boxShadow: '0 0 15px #0ea5e9, 0 0 30px #38bdf8',
+            boxShadow: '0 0 10px #0ea5e9, 0 0 20px #38bdf8',
           }}
         />
       ))}
@@ -95,7 +95,7 @@ export const CollaborationGraph = () => {
   const { toast } = useToast();
   
   const messagesQuery = useMemo(() => 
-    query(collection(db, 'messages'), orderBy('timestamp', 'desc'), limit(30))
+    query(collection(db, 'messages'), orderBy('timestamp', 'desc'), limit(40))
   , [db]);
   const { data: firebaseMessages } = useCollection(messagesQuery);
 
@@ -115,11 +115,6 @@ export const CollaborationGraph = () => {
   useEffect(() => {
     if (!firebaseMessages) return;
     
-    if (firebaseMessages.length === 0) {
-      setEdges([]);
-      return;
-    }
-
     const newEdges = firebaseMessages.map((msg: any) => ({
       id: `edge-${msg.id}`,
       source: msg.senderId,
@@ -127,15 +122,16 @@ export const CollaborationGraph = () => {
       animated: true,
       style: { 
         stroke: msg.priority === 'high' ? '#4DF4F4' : '#2494D9', 
-        strokeWidth: msg.priority === 'high' ? 4 : 2,
-        opacity: 1,
-        filter: 'drop-shadow(0 0 12px rgba(77, 244, 244, 0.8))'
+        strokeWidth: 4,
+        filter: msg.priority === 'high' 
+          ? 'drop-shadow(0 0 15px rgba(77, 244, 244, 0.9))' 
+          : 'drop-shadow(0 0 10px rgba(36, 148, 217, 0.6))'
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
         color: msg.priority === 'high' ? '#4DF4F4' : '#2494D9',
-        width: 20,
-        height: 20,
+        width: 25,
+        height: 25,
       },
     }));
 
@@ -196,12 +192,6 @@ export const CollaborationGraph = () => {
         snapGrid={[20, 20]}
         connectionMode={ConnectionMode.Loose}
         connectionLineType="smoothstep"
-        connectionLineStyle={{ 
-          stroke: '#4DF4F4', 
-          strokeWidth: 4, 
-          strokeDasharray: '8, 4',
-          filter: 'drop-shadow(0 0 10px #4DF4F4)'
-        }}
         className="bg-transparent"
       >
         <Background color="#ffffff05" gap={20} />
@@ -219,7 +209,7 @@ export const CollaborationGraph = () => {
             >
               <Share2 className="w-4 h-4 text-accent animate-pulse" />
               <span className="text-[11px] font-black text-accent uppercase tracking-widest">
-                Drag Strings to Sync Nodes
+                Pull strings to Orchestrate
               </span>
             </motion.div>
           </div>
