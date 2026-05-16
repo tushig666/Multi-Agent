@@ -48,13 +48,12 @@ const GraphDataNodes = () => {
   const [dots, setDots] = useState<{ x: number; y: number; delay: number; duration: number; size: number }[]>([]);
 
   useEffect(() => {
-    // Generate dots on client mount only to fix hydration
     const newDots = Array.from({ length: 120 }).map(() => ({
       x: Math.random() * 100,
       y: Math.random() * 100,
       delay: Math.random() * 4, 
-      duration: Math.random() * 10 + 8, // Rhythmic cinematic pulse
-      size: Math.random() * 2.5 + 1.5, // Larger for more presence
+      duration: Math.random() * 10 + 8, 
+      size: Math.random() * 2.5 + 1.5,
     }));
     setDots(newDots);
   }, []);
@@ -81,9 +80,9 @@ const GraphDataNodes = () => {
             top: `${dot.y}%`,
             width: `${dot.size}px`,
             height: `${dot.size}px`,
-            backgroundColor: '#00f6ff', // High-intensity Neon Cyan
+            backgroundColor: '#00f6ff', 
             borderRadius: '50%',
-            boxShadow: '0 0 15px #00f6ff, 0 0 30px #2494D9', // Intense neon blue radiance
+            boxShadow: '0 0 15px #00f6ff, 0 0 30px #2494D9', 
           }}
         />
       ))}
@@ -136,7 +135,6 @@ export const CollaborationGraph = () => {
       },
     }));
 
-    // Use a native JS Map to track edges and avoid Lucide Map icon conflict
     setEdges((currentEdges) => {
       const edgeMap = new Map();
       [...currentEdges, ...newEdges].forEach(e => edgeMap.set(`${e.source}-${e.target}`, e));
@@ -157,7 +155,6 @@ export const CollaborationGraph = () => {
         return;
       }
 
-      // Optimistic UI update - Like n8n, show the link immediately
       const newEdge: Edge = {
         id: `manual-edge-${Date.now()}`,
         source: params.source,
@@ -254,9 +251,11 @@ export const CollaborationGraph = () => {
               className="w-48 h-32 bg-card/95 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-2xl mb-2"
             >
               <MiniMap 
-                className="!m-0 bg-secondary/50" 
-                maskColor="rgba(0,0,0,0.5)"
-                nodeColor={(n) => n.id === 'engineer' ? '#2494D9' : '#ffffff20'}
+                className="!m-0 bg-secondary/80" 
+                maskColor="rgba(36, 148, 217, 0.2)"
+                nodeColor="#2494D9"
+                nodeStrokeColor="rgba(255, 255, 255, 0.1)"
+                nodeBorderRadius={4}
                 pannable
                 zoomable
               />
