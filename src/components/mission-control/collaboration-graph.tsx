@@ -8,8 +8,6 @@ import ReactFlow, {
   MiniMap, 
   useNodesState, 
   useEdgesState,
-  addEdge,
-  Connection,
   Edge,
   MarkerType,
   Panel
@@ -17,12 +15,13 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 import { AgentNode } from './agent-node';
 import { useMissionStore } from '@/stores/mission-store';
-import { Map, EyeOff } from 'lucide-react';
+import { Map, EyeOff, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { motion } from 'framer-motion';
 
 const nodeTypes = {
   agentNode: AgentNode,
@@ -41,6 +40,53 @@ const initialNodes = [
 
 const initialEdges: Edge[] = [];
 
+// Internal component for the graph-specific pulsing dots
+const GraphDataNodes = () => {
+  const [dots, setDots] = useState<{ x: number; y: number; delay: number; duration: number; size: number }[]>([]);
+
+  useEffect(() => {
+    const newDots = Array.from({ length: 40 }).map(() => ({
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      delay: Math.random() * 5,
+      duration: Math.random() * 3 + 3,
+      size: Math.random() * 2 + 1.5,
+    }));
+    setDots(newDots);
+  }, []);
+
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
+      {dots.map((dot, i) => (
+        <motion.div
+          key={i}
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{ 
+            opacity: [0, 0.8, 0],
+            scale: [0.5, 1.2, 0.5],
+          }}
+          transition={{
+            duration: dot.duration,
+            repeat: Infinity,
+            delay: dot.delay,
+            ease: "easeInOut"
+          }}
+          style={{
+            position: 'absolute',
+            left: `${dot.x}%`,
+            top: `${dot.y}%`,
+            width: `${dot.size}px`,
+            height: `${dot.size}px`,
+            backgroundColor: '#4DF4F4',
+            borderRadius: '50%',
+            boxShadow: '0 0 10px #4DF4F4, 0 0 20px #2494D9',
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
 export const CollaborationGraph = () => {
   const db = useFirestore();
   const { user } = useUser();
@@ -55,7 +101,6 @@ export const CollaborationGraph = () => {
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const [showMiniMap, setShowMiniMap] = useState(false);
 
-  // Sync node data with the mission store (which is synced with Firestore)
   useEffect(() => {
     setNodes((nds) => 
       nds.map((node) => ({
@@ -65,7 +110,6 @@ export const CollaborationGraph = () => {
     );
   }, [agents, setNodes]);
 
-  // Visualize messages as animated edges in the graph
   useEffect(() => {
     if (!firebaseMessages || firebaseMessages.length === 0) return;
     
@@ -88,9 +132,8 @@ export const CollaborationGraph = () => {
     setEdges(newEdges);
   }, [firebaseMessages, setEdges]);
 
-  // Persist manual connections to Firestore as real messages
   const onConnect = useCallback(
-    (params: Connection) => {
+    (params: any) => {
       if (!db || !user || !params.source || !params.target) return;
 
       const messageData = {
@@ -115,7 +158,8 @@ export const CollaborationGraph = () => {
   );
 
   return (
-    <div className="w-full h-full">
+    <div className="w-full h-full relative">
+      <GraphDataNodes />
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -126,7 +170,7 @@ export const CollaborationGraph = () => {
         fitView
         className="bg-transparent"
       >
-        <Background color="#ffffff05" gap={20} />
+        <Background color="#ffffff03" gap={20} />
         <Controls 
           className="[&_button]:!bg-secondary/80 [&_button]:!border-white/5 [&_button_svg]:!fill-primary" 
           showInteractive={false}
