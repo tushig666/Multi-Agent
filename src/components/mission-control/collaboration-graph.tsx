@@ -257,6 +257,8 @@ export const CollaborationGraph = () => {
                 className="!m-0 bg-secondary/50" 
                 maskColor="rgba(0,0,0,0.5)"
                 nodeColor={(n) => n.id === 'engineer' ? '#2494D9' : '#ffffff20'}
+                pannable
+                zoomable
               />
             </motion.div>
           )}
