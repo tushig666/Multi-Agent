@@ -35,7 +35,7 @@ export default function MissionControlPage() {
   }, []);
 
   return (
-    <main className="relative h-screen w-screen bg-background overflow-hidden flex flex-col p-4 gap-4">
+    <main className="relative min-h-screen w-screen bg-background overflow-y-auto flex flex-col p-4 gap-4">
       <GridBackground />
 
       {/* Header Bar */}
@@ -101,10 +101,10 @@ export default function MissionControlPage() {
       </header>
 
       {/* Main Grid Layout */}
-      <div className="relative z-10 flex-1 grid grid-cols-12 grid-rows-6 gap-4 min-h-0">
+      <div className="relative z-10 flex-1 grid grid-cols-12 auto-rows-min lg:grid-rows-6 gap-4 min-h-0">
         
         {/* Graph Canvas - Takes up bulk of space */}
-        <section className="col-span-12 lg:col-span-8 row-span-4 glass-panel rounded-xl overflow-hidden relative">
+        <section className="col-span-12 lg:col-span-8 row-span-4 glass-panel rounded-xl overflow-hidden relative min-h-[400px]">
           <ReactFlowProvider>
             <CollaborationGraph />
           </ReactFlowProvider>
@@ -117,29 +117,29 @@ export default function MissionControlPage() {
         </section>
 
         {/* Sidebar - Agent Control */}
-        <aside className="hidden lg:block col-span-4 row-span-4">
+        <aside className="col-span-12 lg:col-span-4 row-span-4">
           <AgentInspector />
         </aside>
 
         {/* Terminal - Bottom Left */}
-        <section className="col-span-12 lg:col-span-6 row-span-2">
+        <section className="col-span-12 lg:col-span-6 row-span-2 min-h-[250px]">
           <TerminalPanel />
         </section>
 
         {/* Metrics - Bottom Middle */}
-        <section className="col-span-12 lg:col-span-3 row-span-2">
+        <section className="col-span-12 lg:col-span-3 row-span-2 min-h-[250px]">
           <MetricsPanel />
         </section>
 
         {/* Timeline & Controls - Bottom Right */}
-        <section className="col-span-12 lg:col-span-3 row-span-2">
+        <section className="col-span-12 lg:col-span-3 row-span-2 min-h-[250px]">
           <PlaybackControls />
         </section>
 
       </div>
 
       {/* Footer Branding */}
-      <footer className="relative z-10 flex items-center justify-between px-2 text-[10px] text-muted-foreground uppercase font-bold tracking-[0.3em]">
+      <footer className="relative z-10 flex items-center justify-between px-2 py-4 text-[10px] text-muted-foreground uppercase font-bold tracking-[0.3em] mt-auto">
         <div className="flex items-center gap-4">
           <span>&copy; 2025 Multi-Agent Systems Corp</span>
           <span className="w-px h-3 bg-white/10" />
