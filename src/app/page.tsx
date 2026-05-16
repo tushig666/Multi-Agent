@@ -33,7 +33,12 @@ import {
   Mail,
   Lock,
   Eye,
-  EyeOff
+  EyeOff,
+  Terminal as TerminalIcon,
+  AlertTriangle,
+  Info,
+  CheckCircle2,
+  XCircle
 } from 'lucide-react';
 import { ReactFlowProvider } from 'reactflow';
 import { 
@@ -52,12 +57,18 @@ import {
   DialogHeader, 
   DialogTitle 
 } from "@/components/ui/dialog";
+import { 
+  Popover, 
+  PopoverContent, 
+  PopoverTrigger 
+} from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useCollection, useAuth } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { 
   signInWithPopup, 
   GoogleAuthProvider, 
@@ -66,6 +77,8 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword
 } from 'firebase/auth';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 export default function MissionControlPage() {
   const router = useRouter();
@@ -78,6 +91,12 @@ export default function MissionControlPage() {
   // Real-time sync for agents from Firestore
   const agentsQuery = useMemo(() => collection(db, 'agents'), [db]);
   const { data: remoteAgents } = useCollection(agentsQuery);
+
+  // Real-time sync for notifications from Logs
+  const notificationsQuery = useMemo(() => 
+    query(collection(db, 'logs'), orderBy('timestamp', 'desc'), limit(15))
+  , [db]);
+  const { data: notifications } = useCollection(notificationsQuery);
 
   useEffect(() => {
     if (remoteAgents && remoteAgents.length > 0) {
@@ -198,6 +217,15 @@ export default function MissionControlPage() {
     }
   };
 
+  const getLogIcon = (type: string) => {
+    switch(type) {
+      case 'error': return <XCircle className="w-4 h-4 text-destructive" />;
+      case 'warn': return <AlertTriangle className="w-4 h-4 text-yellow-500" />;
+      case 'success': return <CheckCircle2 className="w-4 h-4 text-emerald-500" />;
+      default: return <Info className="w-4 h-4 text-primary" />;
+    }
+  };
+
   return (
     <main className="relative min-h-screen w-full bg-background flex flex-col p-4 gap-4 overflow-y-auto">
       <GridBackground />
@@ -252,15 +280,70 @@ export default function MissionControlPage() {
             />
           </div>
           
-          <button 
-            onClick={() => { setHasNotifications(false); toast({ title: "Alerts Acknowledged" }); }}
-            className="relative p-2 hover:bg-white/5 rounded-lg transition-colors text-muted-foreground"
-          >
-            <Bell className="w-5 h-5" />
-            {hasNotifications && (
-              <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full border-2 border-background" />
-            )}
-          </button>
+          <Popover onOpenChange={(open) => { if(open) setHasNotifications(false); }}>
+            <PopoverTrigger asChild>
+              <button 
+                className="relative p-2 hover:bg-white/5 rounded-lg transition-colors text-muted-foreground"
+              >
+                <Bell className="w-5 h-5" />
+                {hasNotifications && (
+                  <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full border-2 border-background" />
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 p-0 glass-panel border-white/5 bg-popover/95 backdrop-blur-xl shadow-2xl overflow-hidden">
+              <div className="p-4 border-b border-white/5 flex items-center justify-between bg-black/20">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+                  <Activity className="w-3.5 h-3.5 text-primary" />
+                  Signal Intel
+                </div>
+                <div className="text-[9px] font-mono text-muted-foreground bg-white/5 px-2 py-0.5 rounded uppercase">
+                  Live Feed
+                </div>
+              </div>
+              <ScrollArea className="h-[400px]">
+                {notifications && notifications.length > 0 ? (
+                  <div className="divide-y divide-white/5">
+                    {notifications.map((notif: any) => (
+                      <div key={notif.id} className="p-4 hover:bg-white/5 transition-colors group">
+                        <div className="flex items-start gap-3">
+                          <div className="mt-0.5">
+                            {getLogIcon(notif.type)}
+                          </div>
+                          <div className="space-y-1 flex-1">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-bold uppercase text-primary tracking-tighter">
+                                {notif.role}
+                              </span>
+                              <span className="text-[9px] font-mono text-muted-foreground">
+                                {notif.timestamp ? format(notif.timestamp.toDate ? notif.timestamp.toDate() : notif.timestamp, 'HH:mm:ss') : '--:--:--'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] leading-relaxed text-foreground/80 group-hover:text-foreground">
+                              {notif.message}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-3 opacity-50">
+                    <TerminalIcon className="w-8 h-8 text-muted-foreground" />
+                    <p className="text-[10px] uppercase font-bold tracking-widest">Awaiting uplink...</p>
+                  </div>
+                )}
+              </ScrollArea>
+              <div className="p-2 border-t border-white/5 bg-secondary/30">
+                <button 
+                  onClick={() => setActiveTab('Dashboard')}
+                  className="w-full py-2 text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-primary hover:bg-primary/10 rounded transition-all"
+                >
+                  View All Intel In Terminal
+                </button>
+              </div>
+            </PopoverContent>
+          </Popover>
 
           <div className="w-px h-8 bg-white/5 mx-2" />
           
