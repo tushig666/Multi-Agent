@@ -1,13 +1,15 @@
 
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings2, Zap, Thermometer, Database, UserCheck, Shield } from 'lucide-react';
+import { Settings2, Zap, Thermometer, Database, UserCheck, Shield, Loader2 } from 'lucide-react';
 import { useMissionStore } from '@/stores/mission-store';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { useFirestore } from '@/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { 
   Select,
   SelectContent,
@@ -15,14 +17,49 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from '@/hooks/use-toast';
 
 export const AgentInspector = () => {
-  const { agents, updateAgent } = useMissionStore();
-  const [selectedId, setSelectedId] = React.useState('engineer');
+  const db = useFirestore();
+  const { toast } = useToast();
+  const { agents } = useMissionStore();
+  const [selectedId, setSelectedId] = useState('engineer');
+  const [isDeploying, setIsDeploying] = useState(false);
   
   const agent = agents[selectedId];
 
   if (!agent) return null;
+
+  const handleDeploy = async () => {
+    if (!db) return;
+    setIsDeploying(true);
+    try {
+      const agentRef = doc(db, 'agents', selectedId);
+      await updateDoc(agentRef, {
+        temperature: agent.temperature,
+        // In a real system we'd sync all fields here
+        updatedAt: new Date().getTime()
+      });
+      toast({
+        title: "Agent Configuration Deployed",
+        description: `Neural parameters updated for ${agent.role}.`,
+      });
+    } catch (e) {
+      toast({
+        title: "Deployment Failed",
+        description: "Firestore permission denied or network error.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsDeploying(false);
+    }
+  };
+
+  const updateLocalAgent = (id: string, updates: any) => {
+    // We update the store which then gets overwritten by Firestore sync, 
+    // but this gives immediate UI feedback.
+    useMissionStore.getState().updateAgent(id, updates);
+  };
 
   return (
     <div className="glass-panel rounded-xl p-5 flex flex-col gap-6 h-full overflow-y-auto">
@@ -32,7 +69,6 @@ export const AgentInspector = () => {
       </div>
 
       <div className="space-y-2">
-        <Label className="text-[10px] uppercase text-muted-foreground font-bold tracking-widest">Select Agent Instance</Label>
         <Select value={selectedId} onValueChange={setSelectedId}>
           <SelectTrigger className="bg-secondary/50 border-white/5">
             <SelectValue placeholder="Select Agent" />
@@ -58,7 +94,7 @@ export const AgentInspector = () => {
             value={[agent.temperature]} 
             max={1} 
             step={0.05} 
-            onValueChange={([val]) => updateAgent(selectedId, { temperature: val })}
+            onValueChange={([val]) => updateLocalAgent(selectedId, { temperature: val })}
             className="cursor-pointer"
           />
         </div>
@@ -67,11 +103,16 @@ export const AgentInspector = () => {
           <div className="flex items-center justify-between">
             <Label className="text-[11px] font-medium text-foreground/80 flex items-center gap-2">
               <Zap className="w-3.5 h-3.5 text-yellow-500" />
-              Token Limit
+              Token Usage
             </Label>
-            <span className="text-[11px] font-mono font-bold text-primary">{(agent.tokenUsage / 1000).toFixed(0)}k</span>
+            <span className="text-[11px] font-mono font-bold text-primary">{(agent.tokenUsage / 1000).toFixed(1)}k</span>
           </div>
-          <Slider defaultValue={[80]} max={128} step={4} />
+          <div className="h-1 bg-secondary rounded-full overflow-hidden">
+            <motion.div 
+              className="h-full bg-yellow-500"
+              animate={{ width: `${Math.min(100, (agent.tokenUsage / 10000) * 100)}%` }}
+            />
+          </div>
         </div>
 
         <div className="h-px bg-white/5" />
@@ -83,7 +124,6 @@ export const AgentInspector = () => {
                 <Shield className="w-3.5 h-3.5 text-emerald-400" />
                 Autonomous Mode
               </Label>
-              <p className="text-[10px] text-muted-foreground">Allow agent to self-correct</p>
             </div>
             <Switch defaultChecked />
           </div>
@@ -94,7 +134,6 @@ export const AgentInspector = () => {
                 <Database className="w-3.5 h-3.5 text-blue-400" />
                 Vector Context
               </Label>
-              <p className="text-[10px] text-muted-foreground">Access mission memory</p>
             </div>
             <Switch defaultChecked />
           </div>
@@ -105,7 +144,6 @@ export const AgentInspector = () => {
                 <UserCheck className="w-3.5 h-3.5 text-purple-400" />
                 Human-in-the-loop
               </Label>
-              <p className="text-[10px] text-muted-foreground">Require approval for high-risk actions</p>
             </div>
             <Switch />
           </div>
@@ -113,8 +151,12 @@ export const AgentInspector = () => {
       </div>
 
       <div className="mt-auto pt-6 border-t border-white/5">
-        <button className="w-full bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all">
-          Deploy Configuration
+        <button 
+          onClick={handleDeploy}
+          disabled={isDeploying}
+          className="w-full bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2"
+        >
+          {isDeploying ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Deploy Configuration'}
         </button>
       </div>
     </div>

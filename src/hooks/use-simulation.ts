@@ -3,8 +3,21 @@
 
 import { useEffect, useRef } from 'react';
 import { useMissionStore } from '@/stores/mission-store';
-import { AgentRole, AgentStatus } from '@/types/mission';
+import { useFirestore } from '@/firebase';
+import { 
+  collection, 
+  doc, 
+  setDoc, 
+  addDoc, 
+  serverTimestamp, 
+  query, 
+  where, 
+  getDocs,
+  updateDoc
+} from 'firebase/firestore';
 import { simulateAgentCollaboration } from '@/ai/flows/simulate-agent-collaboration-flow';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const AGENT_IDS = [
   'engineer', 'research', 'designer', 'product-manager', 
@@ -12,11 +25,9 @@ const AGENT_IDS = [
 ];
 
 export const useSimulation = () => {
+  const db = useFirestore();
   const { 
     isSimulating, 
-    updateAgent, 
-    addMessage, 
-    addLog, 
     playbackSpeed,
     agents 
   } = useMissionStore();
@@ -24,7 +35,7 @@ export const useSimulation = () => {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    if (!isSimulating) {
+    if (!isSimulating || !db) {
       if (timerRef.current) clearInterval(timerRef.current);
       return;
     }
@@ -40,58 +51,65 @@ export const useSimulation = () => {
       const sender = agents[senderId];
       const receiver = agents[receiverId];
 
-      // Update sender state
-      updateAgent(senderId, { status: 'thinking' });
+      const senderRef = doc(db, 'agents', senderId);
+      const receiverRef = doc(db, 'agents', receiverId);
 
-      // Generate a collaboration message using Genkit (mocked simulation call)
       try {
+        // 1. Update sender status to 'thinking' in Firestore
+        updateDoc(senderRef, { status: 'thinking' });
+
+        // 2. Call Genkit Simulation Flow
         const result = await simulateAgentCollaboration({
-          taskDescription: "Modernizing core orchestration layer to support multi-agent parallel execution.",
-          numMessagesToGenerate: 5
+          taskDescription: "Optimizing cross-node latency and synchronizing persistent orchestration logs.",
+          numMessagesToGenerate: 3
         });
 
         const randomMsg = result.messages[0];
         const timestamp = Date.now();
-        const msgId = `msg-${timestamp}`;
 
-        // Simulate thinking time
+        // 3. Simulate generation delay based on playback speed
         setTimeout(() => {
-          updateAgent(senderId, { 
+          // Update Agent state with task and usage
+          updateDoc(senderRef, { 
             status: 'generating', 
-            tokenUsage: sender.tokenUsage + Math.floor(Math.random() * 500) + 100,
+            tokenUsage: (sender.tokenUsage || 0) + Math.floor(Math.random() * 500) + 100,
             activeTasks: [randomMsg.content]
           });
 
-          // Send message
-          addMessage({
-            id: msgId,
+          // 4. Save Message to Firestore
+          addDoc(collection(db, 'messages'), {
             senderId,
             receiverId,
             content: randomMsg.content,
-            timestamp,
+            timestamp: serverTimestamp(),
             priority: Math.random() > 0.8 ? 'high' : 'medium'
+          }).catch(async (e) => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: 'messages',
+              operation: 'create',
+              requestResourceData: { senderId, content: randomMsg.content }
+            }));
           });
 
-          addLog({
-            id: `log-${timestamp}`,
-            timestamp,
+          // 5. Save Log to Firestore
+          addDoc(collection(db, 'logs'), {
+            timestamp: serverTimestamp(),
             agentId: senderId,
             role: sender.role,
             message: randomMsg.content,
             type: 'info'
           });
 
-          // Update receiver state to reflect reception
+          // 6. Finalize transaction states
           setTimeout(() => {
-            updateAgent(receiverId, { 
+            updateDoc(receiverRef, { 
               status: 'planning',
               latency: Math.floor(Math.random() * 200) + 20
             });
             
-            // Clean up states
             setTimeout(() => {
-              updateAgent(senderId, { status: 'idle', activeTasks: [] });
-              updateAgent(receiverId, { status: 'idle' });
+              updateDoc(senderRef, { status: 'idle', activeTasks: [] });
+              updateDoc(receiverRef, { status: 'idle' });
             }, 2000 / playbackSpeed);
 
           }, 1000 / playbackSpeed);
@@ -99,23 +117,21 @@ export const useSimulation = () => {
         }, 1500 / playbackSpeed);
 
       } catch (error) {
-        console.error("Simulation Error:", error);
-        updateAgent(senderId, { status: 'error' });
-        addLog({
-          id: `err-${Date.now()}`,
-          timestamp: Date.now(),
+        updateDoc(senderRef, { status: 'error' });
+        addDoc(collection(db, 'logs'), {
+          timestamp: serverTimestamp(),
           agentId: senderId,
           role: sender.role,
-          message: "Failed to establish neural link for orchestration task.",
+          message: "Neural link disruption: Orchestration task failed.",
           type: 'error'
         });
       }
     };
 
-    timerRef.current = setInterval(runSimulationStep, 6000 / playbackSpeed);
+    timerRef.current = setInterval(runSimulationStep, 8000 / playbackSpeed);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isSimulating, playbackSpeed, agents, updateAgent, addMessage, addLog]);
+  }, [isSimulating, playbackSpeed, agents, db]);
 };

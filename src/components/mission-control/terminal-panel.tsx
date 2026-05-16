@@ -1,29 +1,49 @@
+
 "use client";
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Terminal as TerminalIcon, Search, Filter, Trash2 } from 'lucide-react';
 import { useMissionStore } from '@/stores/mission-store';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, query, orderBy, limit, deleteDoc, getDocs } from 'firebase/firestore';
 
 export const TerminalPanel = ({ filter = '' }: { filter?: string }) => {
-  const { logs, reset } = useMissionStore();
+  const db = useFirestore();
+  
+  const logsQuery = useMemo(() => 
+    query(collection(db, 'logs'), orderBy('timestamp', 'desc'), limit(50))
+  , [db]);
+
+  const { data: firebaseLogs } = useCollection(logsQuery);
+
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [logs]);
+  }, [firebaseLogs]);
 
-  const filteredLogs = filter 
-    ? logs.filter(log => 
-        log.message.toLowerCase().includes(filter.toLowerCase()) || 
-        log.role.toLowerCase().includes(filter.toLowerCase()) ||
-        log.agentId.toLowerCase().includes(filter.toLowerCase())
-      )
-    : logs;
+  const filteredLogs = useMemo(() => {
+    if (!firebaseLogs) return [];
+    const logs = [...firebaseLogs].reverse(); // Show chronological
+    return filter 
+      ? logs.filter(log => 
+          log.message.toLowerCase().includes(filter.toLowerCase()) || 
+          log.role.toLowerCase().includes(filter.toLowerCase()) ||
+          log.agentId.toLowerCase().includes(filter.toLowerCase())
+        )
+      : logs;
+  }, [firebaseLogs, filter]);
+
+  const clearLogs = async () => {
+    const q = query(collection(db, 'logs'));
+    const snapshot = await getDocs(q);
+    snapshot.docs.forEach(d => deleteDoc(d.ref));
+  };
 
   return (
     <div className="flex flex-col h-full glass-panel rounded-xl overflow-hidden font-code">
@@ -38,7 +58,7 @@ export const TerminalPanel = ({ filter = '' }: { filter?: string }) => {
             LIVE FEED
           </div>
           <button 
-            onClick={reset}
+            onClick={clearLogs}
             className="text-muted-foreground hover:text-destructive transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -51,7 +71,7 @@ export const TerminalPanel = ({ filter = '' }: { filter?: string }) => {
         className="flex-1 p-4 overflow-y-auto space-y-1 scrollbar-hide bg-black/40"
       >
         <AnimatePresence initial={false}>
-          {filteredLogs.map((log) => (
+          {filteredLogs.map((log: any) => (
             <motion.div
               key={log.id}
               initial={{ opacity: 0, x: -10 }}
@@ -59,7 +79,7 @@ export const TerminalPanel = ({ filter = '' }: { filter?: string }) => {
               className="text-[12px] leading-relaxed group"
             >
               <span className="text-muted-foreground/60 mr-3 select-none">
-                [{format(log.timestamp, 'HH:mm:ss.SSS')}]
+                [{log.timestamp ? format(log.timestamp.toDate ? log.timestamp.toDate() : log.timestamp, 'HH:mm:ss.SSS') : '--:--:--'}]
               </span>
               <span className={cn(
                 "font-bold mr-2 uppercase",
@@ -82,9 +102,6 @@ export const TerminalPanel = ({ filter = '' }: { filter?: string }) => {
               )}>
                 {log.message}
               </span>
-              {log.id === logs[0]?.id && (
-                <span className="terminal-cursor inline-block w-2 h-4 align-middle ml-1" />
-              )}
             </motion.div>
           ))}
         </AnimatePresence>
@@ -93,7 +110,7 @@ export const TerminalPanel = ({ filter = '' }: { filter?: string }) => {
           <div className="h-full flex flex-col items-center justify-center text-muted-foreground/30 space-y-2">
             <TerminalIcon className="w-12 h-12 opacity-10" />
             <span className="text-sm italic">
-              {filter ? 'No results for query...' : 'Initializing kernel...'}
+              {filter ? 'No results for query...' : 'Awaiting data packets...'}
             </span>
           </div>
         )}

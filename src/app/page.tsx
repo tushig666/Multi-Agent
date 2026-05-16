@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CollaborationGraph } from '@/components/mission-control/collaboration-graph';
 import { TerminalPanel } from '@/components/mission-control/terminal-panel';
@@ -9,6 +10,7 @@ import { MetricsPanel } from '@/components/mission-control/metrics-panel';
 import { PlaybackControls } from '@/components/mission-control/playback-controls';
 import { GridBackground } from '@/components/mission-control/grid-background';
 import { useSimulation } from '@/hooks/use-simulation';
+import { useMissionStore } from '@/stores/mission-store';
 import { 
   LayoutDashboard, 
   Settings, 
@@ -34,10 +36,30 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { useUser, useFirestore, useCollection } from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 
 export default function MissionControlPage() {
-  useSimulation();
+  const { user, loading: authLoading } = useUser();
+  const db = useFirestore();
+  const { setAgents } = useMissionStore();
   const { toast } = useToast();
+  
+  // Real-time sync for agents
+  const agentsQuery = useMemo(() => collection(db, 'agents'), [db]);
+  const { data: remoteAgents } = useCollection(agentsQuery);
+
+  useEffect(() => {
+    if (remoteAgents && remoteAgents.length > 0) {
+      const agentMap = remoteAgents.reduce((acc: any, agent: any) => {
+        acc[agent.id] = agent;
+        return acc;
+      }, {});
+      setAgents(agentMap);
+    }
+  }, [remoteAgents, setAgents]);
+
+  useSimulation();
 
   const [syncTime, setSyncTime] = useState<string>("");
   const [activeTab, setActiveTab] = useState('Dashboard');
@@ -57,7 +79,7 @@ export default function MissionControlPage() {
     if (label !== 'Dashboard') {
       toast({
         title: `${label} Module Locked`,
-        description: "Standard access denied. Elevated clearance required for this subsystem.",
+        description: "Elevated clearance required for this subsystem.",
         variant: "destructive"
       });
     }
@@ -74,7 +96,7 @@ export default function MissionControlPage() {
   const handleLogout = () => {
     toast({
       title: "Session Terminated",
-      description: "Safe disconnection from orchestration layer confirmed.",
+      description: "Safe disconnection confirmed.",
     });
   };
 
@@ -92,7 +114,7 @@ export default function MissionControlPage() {
               <h1 className="text-sm font-bold uppercase tracking-[0.2em] glow-text">Multi-Agent Mission Control</h1>
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground uppercase font-bold">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Orchestration Engine v4.2.0-Alpha
+                Live Sync Enabled
               </div>
             </div>
           </div>
@@ -148,11 +170,15 @@ export default function MissionControlPage() {
             <DropdownMenuTrigger asChild>
               <button className="flex items-center gap-3 hover:bg-white/5 p-1.5 rounded-lg transition-all">
                 <div className="text-right hidden sm:block">
-                  <div className="text-xs font-bold uppercase tracking-tighter">Candidate-01</div>
-                  <div className="text-[10px] text-primary font-mono">STAFF ENGINEER</div>
+                  <div className="text-xs font-bold uppercase tracking-tighter truncate max-w-[120px]">
+                    {user ? user.displayName : 'Unauthorized'}
+                  </div>
+                  <div className="text-[10px] text-primary font-mono uppercase">
+                    {user ? 'Authenticated' : 'Guest Access'}
+                  </div>
                 </div>
                 <div className="w-9 h-9 bg-primary/20 rounded-full border border-primary/30 flex items-center justify-center overflow-hidden">
-                  <img src="https://picsum.photos/seed/profile/100/100" alt="Profile" className="w-full h-full object-cover" />
+                  <img src={user?.photoURL || "https://picsum.photos/seed/profile/100/100"} alt="Profile" className="w-full h-full object-cover" />
                 </div>
               </button>
             </DropdownMenuTrigger>
@@ -160,13 +186,10 @@ export default function MissionControlPage() {
               <DropdownMenuLabel className="text-xs uppercase font-bold tracking-widest">Personnel Profile</DropdownMenuLabel>
               <DropdownMenuSeparator className="bg-white/5" />
               <DropdownMenuItem className="text-xs flex items-center gap-2 cursor-pointer">
-                <User className="w-3.5 h-3.5" /> Personnel Details
+                <User className="w-3.5 h-3.5" /> {user?.email || 'Guest Session'}
               </DropdownMenuItem>
               <DropdownMenuItem className="text-xs flex items-center gap-2 cursor-pointer">
                 <Shield className="w-3.5 h-3.5" /> Security Protocol
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs flex items-center gap-2 cursor-pointer">
-                <HelpCircle className="w-3.5 h-3.5" /> System Docs
               </DropdownMenuItem>
               <DropdownMenuSeparator className="bg-white/5" />
               <DropdownMenuItem 
@@ -223,7 +246,6 @@ export default function MissionControlPage() {
             <p className="text-muted-foreground text-sm max-w-lg mx-auto leading-relaxed">
               The <span className="text-primary font-mono px-2 py-1 bg-white/5 rounded">{activeTab.toUpperCase()}</span> subsystem 
               is currently under extreme isolation protocol. Neural link handshake failed. 
-              Please verify your biometric signatures.
             </p>
           </div>
           <button 
@@ -239,12 +261,12 @@ export default function MissionControlPage() {
         <div className="flex items-center gap-4">
           <span>&copy; 2025 Multi-Agent Systems Corp</span>
           <span className="w-px h-3 bg-white/10" />
-          <span>Encrypted Protocol: TLS 1.3 / AES-256</span>
+          <span>Encrypted Protocol: TLS 1.3</span>
         </div>
         <div className="flex items-center gap-4">
           <span className="text-primary/60">System Ready</span>
           <span className="w-px h-3 bg-white/10" />
-          <span>Last Synchronization: {syncTime || "--:--:--"}</span>
+          <span>Sync: {syncTime || "--:--:--"}</span>
         </div>
       </footer>
     </main>

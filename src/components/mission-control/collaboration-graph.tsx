@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ReactFlow, { 
   Background, 
   Controls, 
@@ -18,6 +19,8 @@ import { AgentNode } from './agent-node';
 import { useMissionStore } from '@/stores/mission-store';
 import { Map, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 
 const nodeTypes = {
   agentNode: AgentNode,
@@ -37,7 +40,14 @@ const initialNodes = [
 const initialEdges: Edge[] = [];
 
 export const CollaborationGraph = () => {
-  const { agents, messages } = useMissionStore();
+  const db = useFirestore();
+  const { agents } = useMissionStore();
+  
+  const messagesQuery = useMemo(() => 
+    query(collection(db, 'messages'), orderBy('timestamp', 'desc'), limit(10))
+  , [db]);
+  const { data: firebaseMessages } = useCollection(messagesQuery);
+
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const [showMiniMap, setShowMiniMap] = useState(false);
@@ -52,10 +62,10 @@ export const CollaborationGraph = () => {
   }, [agents, setNodes]);
 
   useEffect(() => {
-    if (messages.length === 0) return;
+    if (!firebaseMessages || firebaseMessages.length === 0) return;
     
-    const lastMessage = messages[messages.length - 1];
-    const newEdgeId = `edge-${lastMessage.senderId}-${lastMessage.receiverId}-${lastMessage.timestamp}`;
+    const lastMessage = firebaseMessages[0];
+    const newEdgeId = `edge-${lastMessage.id}`;
     
     const newEdge: Edge = {
       id: newEdgeId,
@@ -74,16 +84,18 @@ export const CollaborationGraph = () => {
     };
 
     setEdges((eds) => {
+      const exists = eds.find(e => e.id === newEdgeId);
+      if (exists) return eds;
       const limitedEds = eds.slice(-9);
       return addEdge(newEdge, limitedEds);
     });
 
     const timer = setTimeout(() => {
       setEdges((eds) => eds.filter(e => e.id !== newEdgeId));
-    }, 4000);
+    }, 5000);
 
     return () => clearTimeout(timer);
-  }, [messages, setEdges]);
+  }, [firebaseMessages, setEdges]);
 
   const onConnect = useCallback(
     (params: Connection) => setEdges((eds) => addEdge(params, eds)),
@@ -104,7 +116,7 @@ export const CollaborationGraph = () => {
       >
         <Background color="#ffffff05" gap={20} />
         <Controls 
-          className="bg-secondary/80 border-white/5 rounded-lg fill-primary [&_button_svg]:fill-primary [&_button]:border-white/5 [&_button]:bg-transparent" 
+          className="bg-secondary/80 border-white/5 rounded-lg" 
           showInteractive={false}
         />
         
@@ -112,12 +124,8 @@ export const CollaborationGraph = () => {
           <Button
             variant="outline"
             size="icon"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowMiniMap(!showMiniMap);
-            }}
+            onClick={() => setShowMiniMap(!showMiniMap)}
             className="bg-secondary/80 border-white/5 hover:bg-secondary text-muted-foreground hover:text-primary shadow-lg"
-            title={showMiniMap ? "Hide MiniMap" : "Show MiniMap"}
           >
             {showMiniMap ? <EyeOff className="w-4 h-4" /> : <Map className="w-4 h-4" />}
           </Button>
