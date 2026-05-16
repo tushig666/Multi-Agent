@@ -14,7 +14,9 @@ import {
   TrendingUp,
   Activity,
   Zap,
-  Clock
+  Clock,
+  ArrowDownCircle,
+  ArrowUpCircle
 } from 'lucide-react';
 import { Agent, AgentRole } from '@/types/mission';
 import { cn } from '@/lib/utils';
@@ -57,11 +59,16 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
 
   return (
     <div className="relative group">
+      {/* Visual Input Cue */}
+      <div className="absolute -top-6 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-0 group-hover:opacity-100 transition-opacity">
+        <span className="text-[8px] font-bold text-accent uppercase tracking-tighter mb-1">Input Hub</span>
+      </div>
+      
       {/* Target handle (Inward) */}
       <Handle 
         type="target" 
         position={Position.Top} 
-        className="!bg-primary shadow-[0_0_10px_rgba(36,148,217,0.5)] !w-3 !h-3 !-top-1.5" 
+        className="!bg-accent shadow-[0_0_15px_rgba(77,244,244,0.6)] !w-3.5 !h-3.5 !-top-1.5 hover:!scale-150 transition-transform" 
       />
       
       <motion.div 
@@ -69,7 +76,8 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
         className={cn(
           "w-64 glass-panel p-4 rounded-xl relative overflow-hidden transition-all duration-300",
           isBusy ? "border-primary/50 shadow-[0_0_20px_rgba(36,148,217,0.2)]" : "border-white/5",
-          data?.status === 'error' && "border-destructive/50"
+          data?.status === 'error' && "border-destructive/50",
+          "hover:border-primary/40"
         )}
       >
         <AnimatePresence>
@@ -145,11 +153,16 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
         )}
       </motion.div>
 
+      {/* Visual Output Cue */}
+      <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-0 group-hover:opacity-100 transition-opacity">
+        <span className="text-[8px] font-bold text-primary uppercase tracking-tighter mt-1">Output Hub</span>
+      </div>
+
       {/* Source handle (Outward) */}
       <Handle 
         type="source" 
         position={Position.Bottom} 
-        className="!bg-accent shadow-[0_0_10px_rgba(77,244,244,0.5)] !w-3 !h-3 !-bottom-1.5" 
+        className="!bg-primary shadow-[0_0_15px_rgba(36,148,217,0.6)] !w-3.5 !h-3.5 !-bottom-1.5 hover:!scale-150 transition-transform" 
       />
     </div>
   );

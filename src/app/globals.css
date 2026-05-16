@@ -66,34 +66,42 @@
   pointer-events: none;
 }
 
-.react-flow__edge-path {
-  stroke-width: 2;
-  stroke: rgba(255, 255, 255, 0.1);
-}
-
+/* Enhanced React Flow Handles */
 .react-flow__handle {
-  width: 12px !important;
-  height: 12px !important;
+  width: 14px !important;
+  height: 14px !important;
   background: var(--primary) !important;
-  border: 2px solid var(--background) !important;
-  box-shadow: 0 0 10px var(--primary) !important;
-  transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+  border: 2px solid #fff !important;
+  box-shadow: 0 0 15px var(--primary), 0 0 5px #fff !important;
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s ease-in-out;
+  cursor: crosshair !important;
 }
 
 .react-flow__handle:hover {
-  transform: scale(1.4);
-  box-shadow: 0 0 15px var(--primary), 0 0 25px var(--accent) !important;
+  transform: scale(1.6);
+  box-shadow: 0 0 20px var(--primary), 0 0 30px var(--accent), 0 0 10px #fff !important;
+}
+
+.react-flow__handle-top {
+  background: var(--accent) !important;
+  box-shadow: 0 0 15px var(--accent), 0 0 5px #fff !important;
+}
+
+.react-flow__edge-path {
+  stroke-width: 2.5;
+  stroke: rgba(255, 255, 255, 0.15);
 }
 
 .react-flow__connection-path {
   stroke: var(--accent) !important;
-  stroke-width: 3 !important;
-  stroke-dasharray: 5, 5;
-  animation: dash 1s linear infinite;
+  stroke-width: 3.5 !important;
+  stroke-dasharray: 8, 4;
+  animation: dash 0.8s linear infinite;
+  filter: drop-shadow(0 0 8px var(--accent));
 }
 
 @keyframes dash {
-  from { stroke-dashoffset: 10; }
+  from { stroke-dashoffset: 12; }
   to { stroke-dashoffset: 0; }
 }
 

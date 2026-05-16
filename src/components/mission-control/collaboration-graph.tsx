@@ -15,7 +15,7 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 import { AgentNode } from './agent-node';
 import { useMissionStore } from '@/stores/mission-store';
-import { Map, EyeOff, Activity } from 'lucide-react';
+import { Map, EyeOff, Activity, Link as LinkIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -45,12 +45,12 @@ const GraphDataNodes = () => {
   const [dots, setDots] = useState<{ x: number; y: number; delay: number; duration: number; size: number }[]>([]);
 
   useEffect(() => {
-    // Rich density of 120 points for a deep neural aesthetic
-    const newDots = Array.from({ length: 120 }).map(() => ({
+    // Rich density of 100 points for a deep neural aesthetic
+    const newDots = Array.from({ length: 100 }).map(() => ({
       x: Math.random() * 100,
       y: Math.random() * 100,
       delay: Math.random() * 5, 
-      duration: Math.random() * 3 + 3, // Slower, more balanced cycle
+      duration: Math.random() * 4 + 4, // Balanced, steady pulse
       size: Math.random() * 2 + 1,
     }));
     setDots(newDots);
@@ -78,9 +78,9 @@ const GraphDataNodes = () => {
             top: `${dot.y}%`,
             width: `${dot.size}px`,
             height: `${dot.size}px`,
-            backgroundColor: '#bae6fd',
+            backgroundColor: '#0ea5e9', // Brighter light blue
             borderRadius: '50%',
-            boxShadow: '0 0 15px #bae6fd, 0 0 30px #38bdf8',
+            boxShadow: '0 0 15px #0ea5e9, 0 0 30px #38bdf8',
           }}
         />
       ))}
@@ -121,7 +121,7 @@ export const CollaborationGraph = () => {
       animated: true,
       style: { 
         stroke: msg.priority === 'high' ? '#4DF4F4' : '#2494D9', 
-        strokeWidth: msg.priority === 'high' ? 3 : 1.5,
+        strokeWidth: msg.priority === 'high' ? 3 : 2,
         opacity: 0.8
       },
       markerEnd: {
@@ -170,9 +170,14 @@ export const CollaborationGraph = () => {
         nodeTypes={nodeTypes}
         fitView
         snapToGrid={true}
-        snapGrid={[20, 20]}
+        snapGrid={[10, 10]}
         connectionMode={ConnectionMode.Loose}
         connectionLineType="smoothstep"
+        connectionLineStyle={{ 
+          stroke: '#4DF4F4', 
+          strokeWidth: 3, 
+          strokeDasharray: '8, 4' 
+        }}
         className="bg-transparent"
       >
         <Background color="#ffffff03" gap={20} />
@@ -181,6 +186,15 @@ export const CollaborationGraph = () => {
           showInteractive={false}
         />
         
+        <Panel position="top-right" className="p-4 pointer-events-none">
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-accent/10 border border-accent/30 rounded-lg backdrop-blur-md">
+            <LinkIcon className="w-3.5 h-3.5 text-accent animate-pulse" />
+            <span className="text-[10px] font-bold text-accent uppercase tracking-widest">
+              Manual Orchestration Enabled
+            </span>
+          </div>
+        </Panel>
+
         <Panel position="bottom-right" className="flex flex-col items-end gap-2 p-2">
           <Button
             variant="outline"
