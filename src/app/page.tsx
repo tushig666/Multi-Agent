@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CollaborationGraph } from '@/components/mission-control/collaboration-graph';
 import { TerminalPanel } from '@/components/mission-control/terminal-panel';
@@ -67,6 +68,7 @@ import {
 } from 'firebase/auth';
 
 export default function MissionControlPage() {
+  const router = useRouter();
   const { user, loading: authLoading } = useUser();
   const auth = useAuth();
   const db = useFirestore();
@@ -301,7 +303,10 @@ export default function MissionControlPage() {
                 >
                   <User className="w-3.5 h-3.5" /> Profile Settings
                 </DropdownMenuItem>
-                <DropdownMenuItem className="text-xs flex items-center gap-2 cursor-pointer py-2.5 hover:bg-primary/10 hover:text-primary transition-colors">
+                <DropdownMenuItem 
+                  onClick={() => router.push('/security-clearances')}
+                  className="text-xs flex items-center gap-2 cursor-pointer py-2.5 hover:bg-primary/10 hover:text-primary transition-colors"
+                >
                   <Shield className="w-3.5 h-3.5" /> Security Clearances
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-white/5" />
@@ -511,4 +516,3 @@ export default function MissionControlPage() {
     </main>
   );
 }
-
