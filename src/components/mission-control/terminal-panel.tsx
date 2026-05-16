@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect } from 'react';
@@ -8,7 +7,7 @@ import { useMissionStore } from '@/stores/mission-store';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
-export const TerminalPanel = () => {
+export const TerminalPanel = ({ filter = '' }: { filter?: string }) => {
   const { logs, reset } = useMissionStore();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -17,6 +16,14 @@ export const TerminalPanel = () => {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [logs]);
+
+  const filteredLogs = filter 
+    ? logs.filter(log => 
+        log.message.toLowerCase().includes(filter.toLowerCase()) || 
+        log.role.toLowerCase().includes(filter.toLowerCase()) ||
+        log.agentId.toLowerCase().includes(filter.toLowerCase())
+      )
+    : logs;
 
   return (
     <div className="flex flex-col h-full glass-panel rounded-xl overflow-hidden font-code">
@@ -44,7 +51,7 @@ export const TerminalPanel = () => {
         className="flex-1 p-4 overflow-y-auto space-y-1 scrollbar-hide bg-black/40"
       >
         <AnimatePresence initial={false}>
-          {logs.map((log) => (
+          {filteredLogs.map((log) => (
             <motion.div
               key={log.id}
               initial={{ opacity: 0, x: -10 }}
@@ -82,10 +89,12 @@ export const TerminalPanel = () => {
           ))}
         </AnimatePresence>
         
-        {logs.length === 0 && (
+        {filteredLogs.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-muted-foreground/30 space-y-2">
             <TerminalIcon className="w-12 h-12 opacity-10" />
-            <span className="text-sm italic">Initializing kernel...</span>
+            <span className="text-sm italic">
+              {filter ? 'No results for query...' : 'Initializing kernel...'}
+            </span>
           </div>
         )}
       </div>

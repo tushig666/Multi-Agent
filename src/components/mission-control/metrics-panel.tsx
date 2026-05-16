@@ -23,7 +23,7 @@ export const MetricsPanel = () => {
   const [chartData, setChartData] = useState<MetricData[]>([]);
   
   useEffect(() => {
-    // Generate initial dynamic data on client side only to avoid hydration mismatch
+    // Correct hydration by generating initial dynamic data on client side only
     const data = Array.from({ length: 20 }).map((_, i) => ({
       time: i,
       throughput: Math.floor(Math.random() * 50) + 10,

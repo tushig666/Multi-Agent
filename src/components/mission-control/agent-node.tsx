@@ -29,7 +29,7 @@ const RoleIcon = ({ role, className }: { role?: AgentRole; className?: string })
     case 'Security': return <ShieldCheck className={className} />;
     case 'QA': return <CheckCircle2 className={className} />;
     case 'DevOps': return <Cpu className={className} />;
-    case 'Strategist': return <TrendingUp className={className} />;
+    case 'TrendingUp': return <TrendingUp className={className} />;
     default: return <Activity className={className} />;
   }
 };

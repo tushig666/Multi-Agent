@@ -104,7 +104,7 @@ export const CollaborationGraph = () => {
       >
         <Background color="#ffffff05" gap={20} />
         <Controls 
-          className="bg-secondary/80 border-white/5 rounded-lg fill-primary" 
+          className="bg-secondary/80 border-white/5 rounded-lg fill-primary [&_button_svg]:fill-primary [&_button]:border-white/5 [&_button]:bg-transparent" 
           showInteractive={false}
         />
         
@@ -122,7 +122,7 @@ export const CollaborationGraph = () => {
             {showMiniMap ? <EyeOff className="w-4 h-4" /> : <Map className="w-4 h-4" />}
           </Button>
           {showMiniMap && (
-            <div className="bg-card border border-white/5 rounded-lg overflow-hidden shadow-2xl">
+            <div className="bg-card/90 backdrop-blur-md border border-white/5 rounded-lg overflow-hidden shadow-2xl">
               <MiniMap 
                 className="!m-0" 
                 maskColor="rgba(0,0,0,0.3)"
