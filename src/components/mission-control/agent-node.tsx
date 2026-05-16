@@ -11,7 +11,6 @@ import {
   ShieldCheck, 
   CheckCircle2, 
   Cpu, 
-  TrendingUp,
   Activity,
   Zap,
   Clock,
@@ -59,16 +58,17 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
 
   return (
     <div className="relative group">
-      {/* Visual Input Cue */}
-      <div className="absolute -top-6 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-0 group-hover:opacity-100 transition-opacity">
-        <span className="text-[8px] font-bold text-accent uppercase tracking-tighter mb-1">Input Hub</span>
+      {/* Visual Input Hub Indicator */}
+      <div className="absolute -top-8 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-40 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+        <ArrowDownCircle className="w-4 h-4 text-accent animate-bounce" />
+        <span className="text-[8px] font-bold text-accent uppercase tracking-tighter">Inbound Hub</span>
       </div>
       
       {/* Target handle (Inward) */}
       <Handle 
         type="target" 
         position={Position.Top} 
-        className="!bg-accent shadow-[0_0_15px_rgba(77,244,244,0.6)] !w-3.5 !h-3.5 !-top-1.5 hover:!scale-150 transition-transform" 
+        className="!bg-accent shadow-[0_0_20px_rgba(77,244,244,0.8)] !w-5 !h-5 !-top-2.5 hover:!scale-150 transition-transform" 
       />
       
       <motion.div 
@@ -153,16 +153,17 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
         )}
       </motion.div>
 
-      {/* Visual Output Cue */}
-      <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-0 group-hover:opacity-100 transition-opacity">
-        <span className="text-[8px] font-bold text-primary uppercase tracking-tighter mt-1">Output Hub</span>
+      {/* Visual Output Hub Indicator */}
+      <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-60 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+        <span className="text-[9px] font-bold text-primary uppercase tracking-[0.2em] mb-1 glow-text">Pull String</span>
+        <ArrowUpCircle className="w-4 h-4 text-primary animate-pulse" />
       </div>
 
       {/* Source handle (Outward) */}
       <Handle 
         type="source" 
         position={Position.Bottom} 
-        className="!bg-primary shadow-[0_0_15px_rgba(36,148,217,0.6)] !w-3.5 !h-3.5 !-bottom-1.5 hover:!scale-150 transition-transform" 
+        className="!bg-primary shadow-[0_0_20px_rgba(36,148,217,0.8)] !w-5 !h-5 !-bottom-2.5 hover:!scale-150 transition-transform" 
       />
     </div>
   );

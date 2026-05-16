@@ -15,7 +15,7 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 import { AgentNode } from './agent-node';
 import { useMissionStore } from '@/stores/mission-store';
-import { Map, EyeOff, Activity, Link as LinkIcon } from 'lucide-react';
+import { Map, EyeOff, Activity, Link as LinkIcon, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -51,13 +51,13 @@ const GraphDataNodes = () => {
       y: Math.random() * 100,
       delay: Math.random() * 5, 
       duration: Math.random() * 4 + 4, // Balanced, steady pulse
-      size: Math.random() * 2 + 1,
+      size: Math.random() * 2.5 + 1,
     }));
     setDots(newDots);
   }, []);
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-80">
+    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-100">
       {dots.map((dot, i) => (
         <motion.div
           key={i}
@@ -78,7 +78,7 @@ const GraphDataNodes = () => {
             top: `${dot.y}%`,
             width: `${dot.size}px`,
             height: `${dot.size}px`,
-            backgroundColor: '#0ea5e9', // Brighter light blue
+            backgroundColor: '#0ea5e9', // Lighter electric blue
             borderRadius: '50%',
             boxShadow: '0 0 15px #0ea5e9, 0 0 30px #38bdf8',
           }}
@@ -121,8 +121,9 @@ export const CollaborationGraph = () => {
       animated: true,
       style: { 
         stroke: msg.priority === 'high' ? '#4DF4F4' : '#2494D9', 
-        strokeWidth: msg.priority === 'high' ? 3 : 2,
-        opacity: 0.8
+        strokeWidth: msg.priority === 'high' ? 4 : 3,
+        opacity: 0.9,
+        filter: 'drop-shadow(0 0 8px #4DF4F4)'
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
@@ -175,8 +176,8 @@ export const CollaborationGraph = () => {
         connectionLineType="smoothstep"
         connectionLineStyle={{ 
           stroke: '#4DF4F4', 
-          strokeWidth: 3, 
-          strokeDasharray: '8, 4' 
+          strokeWidth: 4, 
+          strokeDasharray: '8, 4',
         }}
         className="bg-transparent"
       >
@@ -187,11 +188,13 @@ export const CollaborationGraph = () => {
         />
         
         <Panel position="top-right" className="p-4 pointer-events-none">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-accent/10 border border-accent/30 rounded-lg backdrop-blur-md">
-            <LinkIcon className="w-3.5 h-3.5 text-accent animate-pulse" />
-            <span className="text-[10px] font-bold text-accent uppercase tracking-widest">
-              Manual Orchestration Enabled
-            </span>
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-accent/10 border border-accent/30 rounded-lg backdrop-blur-md">
+              <Share2 className="w-3.5 h-3.5 text-accent animate-pulse" />
+              <span className="text-[10px] font-bold text-accent uppercase tracking-widest">
+                Drag Strings to Orchestrate
+              </span>
+            </div>
           </div>
         </Panel>
 
