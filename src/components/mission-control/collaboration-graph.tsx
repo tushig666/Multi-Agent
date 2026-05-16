@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -10,7 +9,8 @@ import ReactFlow, {
   useEdgesState,
   Edge,
   MarkerType,
-  Panel
+  Panel,
+  ConnectionMode
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { AgentNode } from './agent-node';
@@ -63,7 +63,7 @@ const GraphDataNodes = () => {
           key={i}
           initial={{ opacity: 0, scale: 0 }}
           animate={{ 
-            opacity: [0, 1, 0], // Set peak opacity to 1 as requested
+            opacity: [0, 1, 0],
             scale: [0.5, 1, 0.5],
           }}
           transition={{
@@ -78,9 +78,9 @@ const GraphDataNodes = () => {
             top: `${dot.y}%`,
             width: `${dot.size}px`,
             height: `${dot.size}px`,
-            backgroundColor: '#bae6fd', // Brighter light sky blue
+            backgroundColor: '#bae6fd',
             borderRadius: '50%',
-            boxShadow: '0 0 15px #bae6fd, 0 0 30px #38bdf8', // Enhanced brighter glow
+            boxShadow: '0 0 15px #bae6fd, 0 0 30px #38bdf8',
           }}
         />
       ))}
@@ -169,6 +169,10 @@ export const CollaborationGraph = () => {
         onConnect={onConnect}
         nodeTypes={nodeTypes}
         fitView
+        snapToGrid={true}
+        snapGrid={[20, 20]}
+        connectionMode={ConnectionMode.Loose}
+        connectionLineType="smoothstep"
         className="bg-transparent"
       >
         <Background color="#ffffff03" gap={20} />

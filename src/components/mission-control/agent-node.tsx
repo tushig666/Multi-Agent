@@ -29,7 +29,6 @@ const RoleIcon = ({ role, className }: { role?: AgentRole; className?: string })
     case 'Security': return <ShieldCheck className={className} />;
     case 'QA': return <CheckCircle2 className={className} />;
     case 'DevOps': return <Cpu className={className} />;
-    case 'TrendingUp': return <TrendingUp className={className} />;
     default: return <Activity className={className} />;
   }
 };
@@ -58,7 +57,12 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
 
   return (
     <div className="relative group">
-      <Handle type="target" position={Position.Top} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+      {/* Target handle (Inward) */}
+      <Handle 
+        type="target" 
+        position={Position.Top} 
+        className="!bg-primary shadow-[0_0_10px_rgba(36,148,217,0.5)] !w-3 !h-3 !-top-1.5" 
+      />
       
       <motion.div 
         layout
@@ -141,7 +145,12 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
         )}
       </motion.div>
 
-      <Handle type="source" position={Position.Bottom} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+      {/* Source handle (Outward) */}
+      <Handle 
+        type="source" 
+        position={Position.Bottom} 
+        className="!bg-accent shadow-[0_0_10px_rgba(77,244,244,0.5)] !w-3 !h-3 !-bottom-1.5" 
+      />
     </div>
   );
 });
