@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -27,7 +28,11 @@ import {
   LogIn,
   UserCircle,
   Check,
-  Loader2
+  Loader2,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { ReactFlowProvider } from 'reactflow';
 import { 
@@ -51,8 +56,15 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useCollection, useAuth } from '@/firebase';
-import { collection, query, orderBy, limit, doc, setDoc } from 'firebase/firestore';
-import { signInWithPopup, GoogleAuthProvider, signOut, updateProfile } from 'firebase/auth';
+import { collection } from 'firebase/firestore';
+import { 
+  signInWithPopup, 
+  GoogleAuthProvider, 
+  signOut, 
+  updateProfile,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword
+} from 'firebase/auth';
 
 export default function MissionControlPage() {
   const { user, loading: authLoading } = useUser();
@@ -83,6 +95,13 @@ export default function MissionControlPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [hasNotifications, setHasNotifications] = useState(true);
   
+  // Auth Modal State
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
+
   // Profile Modal State
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [newDisplayName, setNewDisplayName] = useState('');
@@ -102,12 +121,43 @@ export default function MissionControlPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleLogin = async () => {
+  const handleGoogleLogin = async () => {
+    setIsAuthLoading(true);
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
       toast({ title: "Welcome", description: "Identity verified. Access granted." });
-    } catch (e) {
-      toast({ title: "Auth Failed", variant: "destructive" });
+      setIsAuthOpen(false);
+    } catch (e: any) {
+      toast({ 
+        title: "Auth Failed", 
+        description: e.message || "Could not verify credentials.",
+        variant: "destructive" 
+      });
+    } finally {
+      setIsAuthLoading(false);
+    }
+  };
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsAuthLoading(true);
+    try {
+      if (authMode === 'login') {
+        await signInWithEmailAndPassword(auth, email, password);
+        toast({ title: "Welcome Back", description: "Access granted via encrypted link." });
+      } else {
+        await createUserWithEmailAndPassword(auth, email, password);
+        toast({ title: "Account Created", description: "Operational profile initialized." });
+      }
+      setIsAuthOpen(false);
+    } catch (e: any) {
+      toast({ 
+        title: "Auth Error", 
+        description: e.message || "Action could not be completed.",
+        variant: "destructive" 
+      });
+    } finally {
+      setIsAuthLoading(false);
     }
   };
 
@@ -125,8 +175,12 @@ export default function MissionControlPage() {
       });
       toast({ title: "Profile Updated", description: "Operational profile has been synchronized." });
       setIsProfileOpen(false);
-    } catch (e) {
-      toast({ title: "Update Failed", variant: "destructive" });
+    } catch (e: any) {
+      toast({ 
+        title: "Update Failed", 
+        description: e.message || "Synchronization error.",
+        variant: "destructive" 
+      });
     } finally {
       setIsUpdatingProfile(false);
     }
@@ -214,7 +268,7 @@ export default function MissionControlPage() {
                 <button className="flex items-center gap-3 hover:bg-white/5 p-1.5 rounded-lg transition-all group">
                   <div className="text-right hidden sm:block">
                     <div className="text-xs font-bold uppercase tracking-tighter truncate max-w-[120px]">
-                      {user.displayName || 'Authorized Personnel'}
+                      {user.displayName || user.email?.split('@')[0] || 'Operator'}
                     </div>
                     <div className="text-[10px] text-primary font-mono uppercase">
                       SEC-Level 4
@@ -232,12 +286,12 @@ export default function MissionControlPage() {
               <DropdownMenuContent align="end" className="bg-popover border-white/5 w-64 p-2 shadow-2xl">
                 <DropdownMenuLabel className="text-xs uppercase font-bold tracking-widest px-2 py-3 flex items-center gap-2">
                   <Activity className="w-3.5 h-3.5 text-primary" />
-                  Operator Profile
+                  My Account
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-white/5" />
                 <div className="px-2 py-4 space-y-1">
-                  <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">Current Identity</div>
-                  <div className="text-sm font-bold truncate">{user.displayName || 'Anonymous'}</div>
+                  <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">Operational Identity</div>
+                  <div className="text-sm font-bold truncate">{user.displayName || 'Unnamed Operator'}</div>
                   <div className="text-[11px] text-muted-foreground truncate">{user.email}</div>
                 </div>
                 <DropdownMenuSeparator className="bg-white/5" />
@@ -248,7 +302,7 @@ export default function MissionControlPage() {
                   <User className="w-3.5 h-3.5" /> Profile Settings
                 </DropdownMenuItem>
                 <DropdownMenuItem className="text-xs flex items-center gap-2 cursor-pointer py-2.5 hover:bg-primary/10 hover:text-primary transition-colors">
-                  <Shield className="w-3.5 h-3.5" /> Security Protocol
+                  <Shield className="w-3.5 h-3.5" /> Security Clearances
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-white/5" />
                 <DropdownMenuItem 
@@ -261,7 +315,7 @@ export default function MissionControlPage() {
             </DropdownMenu>
           ) : (
             <button 
-              onClick={handleLogin}
+              onClick={() => setIsAuthOpen(true)}
               className="flex items-center gap-2 px-6 py-2 bg-primary text-white border border-primary/30 rounded-lg text-[12px] font-bold uppercase tracking-widest hover:bg-primary/80 transition-all shadow-[0_0_15px_rgba(36,148,217,0.3)]"
             >
               <LogIn className="w-4 h-4" />
@@ -270,6 +324,95 @@ export default function MissionControlPage() {
           )}
         </div>
       </header>
+
+      {/* Auth Dialog */}
+      <Dialog open={isAuthOpen} onOpenChange={setIsAuthOpen}>
+        <DialogContent className="bg-popover border-white/5 sm:max-w-[400px] p-0 overflow-hidden">
+          <div className="p-6 space-y-6">
+            <DialogHeader>
+              <DialogTitle className="text-sm font-bold uppercase tracking-[0.2em] flex items-center gap-2">
+                <Shield className="w-5 h-5 text-primary" />
+                System Authentication
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                Authorize access to the Multi-Agent Mission Control cluster.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <Button 
+                variant="outline" 
+                onClick={handleGoogleLogin}
+                disabled={isAuthLoading}
+                className="w-full bg-secondary/50 border-white/5 hover:bg-secondary text-xs font-bold uppercase tracking-widest h-12 flex items-center justify-center gap-3"
+              >
+                {isAuthLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+                  <>
+                    <Globe className="w-4 h-4 text-blue-400" />
+                    Connect via Google
+                  </>
+                )}
+              </Button>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-white/5" />
+                </div>
+                <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-widest">
+                  <span className="bg-popover px-4 text-muted-foreground">Or Use Credentials</span>
+                </div>
+              </div>
+
+              <form onSubmit={handleEmailAuth} className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Operational Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      type="email" 
+                      placeholder="operator@system.io" 
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      className="bg-secondary/50 border-white/5 pl-10 h-11 text-sm font-mono"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Security Phrase</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      type="password" 
+                      placeholder="••••••••" 
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      className="bg-secondary/50 border-white/5 pl-10 h-11 text-sm font-mono"
+                    />
+                  </div>
+                </div>
+                <Button 
+                  type="submit" 
+                  disabled={isAuthLoading}
+                  className="w-full bg-primary hover:bg-primary/80 text-white font-bold uppercase tracking-widest text-xs h-11"
+                >
+                  {isAuthLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : (authMode === 'login' ? 'Authenticate' : 'Initialize Account')}
+                </Button>
+              </form>
+            </div>
+          </div>
+          
+          <div className="px-6 py-4 bg-secondary/30 border-t border-white/5 text-center">
+            <button 
+              onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')}
+              className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-primary transition-colors"
+            >
+              {authMode === 'login' ? "Need clearance? Initialize here" : "Already registered? Sign in"}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Profile Dialog */}
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
@@ -368,3 +511,4 @@ export default function MissionControlPage() {
     </main>
   );
 }
+
