@@ -28,6 +28,7 @@ export const PlaybackControls = () => {
   const [barHeights, setBarHeights] = useState<number[]>([]);
 
   useEffect(() => {
+    // Generate bars on client mount only
     setBarHeights(Array.from({ length: 120 }).map(() => Math.random() * 80 + 10));
   }, []);
 

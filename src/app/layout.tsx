@@ -19,8 +19,8 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet" />
       </head>
-      <body className="font-body antialiased bg-background text-foreground overflow-hidden h-screen w-screen">
-        <div className="noise-overlay fixed inset-0 z-50" />
+      <body className="font-body antialiased bg-background text-foreground min-h-screen w-screen overflow-x-hidden">
+        <div className="noise-overlay fixed inset-0 z-50 pointer-events-none" />
         {children}
       </body>
     </html>

@@ -33,7 +33,7 @@ export default function MissionControlPage() {
   }, []);
 
   return (
-    <main className="relative min-h-screen w-screen bg-background flex flex-col p-4 gap-4 overflow-y-auto">
+    <main className="relative min-h-screen w-full bg-background flex flex-col p-4 gap-4 overflow-y-auto">
       <GridBackground />
 
       <header className="relative z-10 flex items-center justify-between px-6 py-3 glass-panel rounded-xl">
@@ -98,11 +98,11 @@ export default function MissionControlPage() {
       </header>
 
       <div className="relative z-10 flex-1 grid grid-cols-12 auto-rows-min lg:grid-rows-6 gap-4 min-h-0">
-        <section className="col-span-12 lg:col-span-8 row-span-4 glass-panel rounded-xl overflow-hidden relative min-h-[400px]">
+        <section className="col-span-12 lg:col-span-8 row-span-4 glass-panel rounded-xl overflow-hidden relative min-h-[500px]">
           <ReactFlowProvider>
             <CollaborationGraph />
           </ReactFlowProvider>
-          <div className="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none">
+          <div className="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none z-10">
             <div className="px-3 py-1 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-bold text-primary uppercase tracking-widest flex items-center gap-2">
               <Activity className="w-3 h-3 animate-pulse" />
               Live Visualization
@@ -114,15 +114,15 @@ export default function MissionControlPage() {
           <AgentInspector />
         </aside>
 
-        <section className="col-span-12 lg:col-span-6 row-span-2 min-h-[250px]">
+        <section className="col-span-12 lg:col-span-6 row-span-2 min-h-[300px]">
           <TerminalPanel />
         </section>
 
-        <section className="col-span-12 lg:col-span-3 row-span-2 min-h-[250px]">
+        <section className="col-span-12 lg:col-span-3 row-span-2 min-h-[300px]">
           <MetricsPanel />
         </section>
 
-        <section className="col-span-12 lg:col-span-3 row-span-2 min-h-[250px]">
+        <section className="col-span-12 lg:col-span-3 row-span-2 min-h-[300px]">
           <PlaybackControls />
         </section>
       </div>

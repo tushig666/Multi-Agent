@@ -24,6 +24,7 @@ export const MetricsPanel = () => {
   const [chartData, setChartData] = useState<MetricData[]>([]);
   
   useEffect(() => {
+    // Generate initial dynamic data on client side only to avoid hydration mismatch
     const data = Array.from({ length: 20 }).map((_, i) => ({
       time: i,
       throughput: Math.floor(Math.random() * 50) + 10,
@@ -62,29 +63,31 @@ export const MetricsPanel = () => {
             <span className="text-primary font-mono">+12.4%</span>
           </div>
           <div className="h-[120px] w-full mt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData}>
-                <defs>
-                  <linearGradient id="colorThr" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2494D9" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#2494D9" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff05" />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#1a1d1e', border: '1px solid rgba(255,255,255,0.05)', fontSize: '10px' }}
-                  itemStyle={{ color: '#4DF4F4' }}
-                />
-                <Area 
-                  type="monotone" 
-                  dataKey="throughput" 
-                  stroke="#2494D9" 
-                  fillOpacity={1} 
-                  fill="url(#colorThr)" 
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            {chartData.length > 0 && (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData}>
+                  <defs>
+                    <linearGradient id="colorThr" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2494D9" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#2494D9" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff05" />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#1a1d1e', border: '1px solid rgba(255,255,255,0.05)', fontSize: '10px' }}
+                    itemStyle={{ color: '#4DF4F4' }}
+                  />
+                  <Area 
+                    type="monotone" 
+                    dataKey="throughput" 
+                    stroke="#2494D9" 
+                    fillOpacity={1} 
+                    fill="url(#colorThr)" 
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 

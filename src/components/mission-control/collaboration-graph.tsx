@@ -109,22 +109,27 @@ export const CollaborationGraph = () => {
           showInteractive={false}
         />
         
-        <Panel position="bottom-right" className="flex flex-col items-end gap-2">
+        <Panel position="bottom-right" className="flex flex-col items-end gap-2 p-2">
           <Button
             variant="outline"
             size="icon"
-            onClick={() => setShowMiniMap(!showMiniMap)}
-            className="bg-secondary/80 border-white/5 hover:bg-secondary text-muted-foreground hover:text-primary mb-2 shadow-lg"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowMiniMap(!showMiniMap);
+            }}
+            className="bg-secondary/80 border-white/5 hover:bg-secondary text-muted-foreground hover:text-primary shadow-lg"
             title={showMiniMap ? "Hide MiniMap" : "Show MiniMap"}
           >
             {showMiniMap ? <EyeOff className="w-4 h-4" /> : <Map className="w-4 h-4" />}
           </Button>
           {showMiniMap && (
-            <MiniMap 
-              className="bg-secondary/50 border-white/5 rounded-lg !m-0" 
-              maskColor="rgba(0,0,0,0.3)"
-              nodeColor={() => '#2494D9'}
-            />
+            <div className="bg-card border border-white/5 rounded-lg overflow-hidden shadow-2xl">
+              <MiniMap 
+                className="!m-0" 
+                maskColor="rgba(0,0,0,0.3)"
+                nodeColor={() => '#2494D9'}
+              />
+            </div>
           )}
         </Panel>
       </ReactFlow>
