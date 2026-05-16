@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -18,7 +17,8 @@ import {
   Globe, 
   Search,
   Box,
-  Share2
+  Share2,
+  Activity
 } from 'lucide-react';
 import { ReactFlowProvider } from 'reactflow';
 
