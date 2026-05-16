@@ -10,10 +10,8 @@ import {
   setDoc, 
   addDoc, 
   serverTimestamp, 
-  query, 
-  where, 
-  getDocs,
-  updateDoc
+  updateDoc,
+  increment
 } from 'firebase/firestore';
 import { simulateAgentCollaboration } from '@/ai/flows/simulate-agent-collaboration-flow';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -49,35 +47,36 @@ export const useSimulation = () => {
       }
 
       const sender = agents[senderId];
-      const receiver = agents[receiverId];
+      if (!sender) return;
 
       const senderRef = doc(db, 'agents', senderId);
       const receiverRef = doc(db, 'agents', receiverId);
 
       try {
-        // 1. Update sender status to 'thinking' in Firestore
+        // 1. Update status to 'thinking' in Firestore
         updateDoc(senderRef, { status: 'thinking' });
 
         // 2. Call Genkit Simulation Flow
         const result = await simulateAgentCollaboration({
-          taskDescription: "Optimizing cross-node latency and synchronizing persistent orchestration logs.",
+          taskDescription: "Cross-cluster orchestration and memory pruning.",
           numMessagesToGenerate: 3
         });
 
         const randomMsg = result.messages[0];
-        const timestamp = Date.now();
+        const tokensGenerated = Math.floor(Math.random() * 500) + 100;
 
-        // 3. Simulate generation delay based on playback speed
+        // 3. Simulate generation delay
         setTimeout(() => {
-          // Update Agent state with task and usage
+          // Update Sender state
           updateDoc(senderRef, { 
             status: 'generating', 
-            tokenUsage: (sender.tokenUsage || 0) + Math.floor(Math.random() * 500) + 100,
+            tokenUsage: increment(tokensGenerated),
             activeTasks: [randomMsg.content]
           });
 
-          // 4. Save Message to Firestore
-          addDoc(collection(db, 'messages'), {
+          // 4. Save Message & Log
+          const msgRef = collection(db, 'messages');
+          addDoc(msgRef, {
             senderId,
             receiverId,
             content: randomMsg.content,
@@ -91,7 +90,6 @@ export const useSimulation = () => {
             }));
           });
 
-          // 5. Save Log to Firestore
           addDoc(collection(db, 'logs'), {
             timestamp: serverTimestamp(),
             agentId: senderId,
@@ -100,7 +98,7 @@ export const useSimulation = () => {
             type: 'info'
           });
 
-          // 6. Finalize transaction states
+          // 5. Shift focus to receiver
           setTimeout(() => {
             updateDoc(receiverRef, { 
               status: 'planning',
@@ -118,17 +116,12 @@ export const useSimulation = () => {
 
       } catch (error) {
         updateDoc(senderRef, { status: 'error' });
-        addDoc(collection(db, 'logs'), {
-          timestamp: serverTimestamp(),
-          agentId: senderId,
-          role: sender.role,
-          message: "Neural link disruption: Orchestration task failed.",
-          type: 'error'
-        });
       }
     };
 
-    timerRef.current = setInterval(runSimulationStep, 8000 / playbackSpeed);
+    // Run first step immediately, then interval
+    runSimulationStep();
+    timerRef.current = setInterval(runSimulationStep, 10000 / playbackSpeed);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
