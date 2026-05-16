@@ -45,25 +45,26 @@ const GraphDataNodes = () => {
   const [dots, setDots] = useState<{ x: number; y: number; delay: number; duration: number; size: number }[]>([]);
 
   useEffect(() => {
-    const newDots = Array.from({ length: 40 }).map(() => ({
+    // Increased density to 100 for a richer data field
+    const newDots = Array.from({ length: 100 }).map(() => ({
       x: Math.random() * 100,
       y: Math.random() * 100,
-      delay: Math.random() * 5,
-      duration: Math.random() * 3 + 3,
-      size: Math.random() * 2 + 1.5,
+      delay: Math.random() * 2, // Shorter delay for more immediate activity
+      duration: Math.random() * 1.5 + 0.8, // Faster animation cycle (0.8s - 2.3s)
+      size: Math.random() * 2.5 + 1,
     }));
     setDots(newDots);
   }, []);
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
+    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-60">
       {dots.map((dot, i) => (
         <motion.div
           key={i}
           initial={{ opacity: 0, scale: 0 }}
           animate={{ 
-            opacity: [0, 0.8, 0],
-            scale: [0.5, 1.2, 0.5],
+            opacity: [0, 1, 0],
+            scale: [0.3, 1.2, 0.3],
           }}
           transition={{
             duration: dot.duration,
@@ -77,9 +78,9 @@ const GraphDataNodes = () => {
             top: `${dot.y}%`,
             width: `${dot.size}px`,
             height: `${dot.size}px`,
-            backgroundColor: '#4DF4F4',
+            backgroundColor: '#A5F3FC', // Lighter cyan-blue
             borderRadius: '50%',
-            boxShadow: '0 0 10px #4DF4F4, 0 0 20px #2494D9',
+            boxShadow: '0 0 8px #A5F3FC, 0 0 15px #4DF4F4', // Brighter electric blue glow
           }}
         />
       ))}
