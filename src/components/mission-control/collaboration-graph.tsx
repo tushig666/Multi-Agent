@@ -41,7 +41,7 @@ export const CollaborationGraph = () => {
   const { agents, messages } = useMissionStore();
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
-  const [showMiniMap, setShowMiniMap] = useState(true);
+  const [showMiniMap, setShowMiniMap] = useState(false);
 
   useEffect(() => {
     setNodes((nds) => 
