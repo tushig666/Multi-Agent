@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -29,6 +30,7 @@ export default function MissionControlPage() {
   const [syncTime, setSyncTime] = useState<string>("");
 
   useEffect(() => {
+    // Set the sync time on the client to avoid hydration mismatch
     setSyncTime(new Date().toLocaleTimeString());
   }, []);
 
@@ -146,7 +148,7 @@ export default function MissionControlPage() {
         <div className="flex items-center gap-4">
           <span className="text-primary/60">System Ready</span>
           <span className="w-px h-3 bg-white/10" />
-          <span>Last Synchronization: {syncTime || "..."}</span>
+          <span>Last Synchronization: {syncTime || "--:--:--"}</span>
         </div>
       </footer>
     </main>

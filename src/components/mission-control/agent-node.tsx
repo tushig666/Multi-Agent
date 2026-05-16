@@ -20,7 +20,8 @@ import {
 import { Agent, AgentRole } from '@/types/mission';
 import { cn } from '@/lib/utils';
 
-const RoleIcon = ({ role, className }: { role: AgentRole; className?: string }) => {
+const RoleIcon = ({ role, className }: { role?: AgentRole; className?: string }) => {
+  if (!role) return <Activity className={className} />;
   switch (role) {
     case 'Engineer': return <Code2 className={className} />;
     case 'Research': return <Search className={className} />;
@@ -34,7 +35,8 @@ const RoleIcon = ({ role, className }: { role: AgentRole; className?: string }) 
   }
 };
 
-const StatusBadge = ({ status }: { status: Agent['status'] }) => {
+const StatusBadge = ({ status }: { status?: Agent['status'] }) => {
+  if (!status) return null;
   const colors: Record<Agent['status'], string> = {
     idle: 'bg-muted-foreground/20 text-muted-foreground',
     thinking: 'bg-blue-500/20 text-blue-400 animate-pulse',
@@ -53,7 +55,7 @@ const StatusBadge = ({ status }: { status: Agent['status'] }) => {
 };
 
 export const AgentNode = memo(({ data }: { data: Agent }) => {
-  const isBusy = data.status !== 'idle' && data.status !== 'completed';
+  const isBusy = data?.status && data.status !== 'idle' && data.status !== 'completed';
 
   return (
     <div className="relative group">
@@ -64,7 +66,7 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
         className={cn(
           "w-64 glass-panel p-4 rounded-xl relative overflow-hidden transition-all duration-300",
           isBusy ? "border-primary/50 shadow-[0_0_20px_rgba(36,148,217,0.2)]" : "border-white/5",
-          data.status === 'error' && "border-destructive/50"
+          data?.status === 'error' && "border-destructive/50"
         )}
       >
         {/* Glowing background for active state */}
@@ -85,16 +87,16 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
               "p-2 rounded-lg bg-secondary/50",
               isBusy && "bg-primary/20 text-primary shadow-[0_0_10px_rgba(36,148,217,0.3)]"
             )}>
-              <RoleIcon role={data.role} className="w-5 h-5" />
+              <RoleIcon role={data?.role} className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm leading-none mb-1">{data.role}</h3>
-              <StatusBadge status={data.status} />
+              <h3 className="font-semibold text-sm leading-none mb-1">{data?.role || 'Unknown Agent'}</h3>
+              <StatusBadge status={data?.status} />
             </div>
           </div>
           <div className="text-right">
             <div className="text-[10px] text-muted-foreground uppercase font-medium tracking-tight">Model</div>
-            <div className="text-[11px] font-mono text-primary/80">{data.model}</div>
+            <div className="text-[11px] font-mono text-primary/80">{data?.model || 'N/A'}</div>
           </div>
         </div>
 
@@ -104,32 +106,32 @@ export const AgentNode = memo(({ data }: { data: Agent }) => {
               <Zap className="w-3 h-3 text-yellow-500" />
               <span>TOKENS</span>
             </div>
-            <div className="text-xs font-mono font-bold">{(data.tokenUsage / 1000).toFixed(1)}k</div>
+            <div className="text-xs font-mono font-bold">{((data?.tokenUsage || 0) / 1000).toFixed(1)}k</div>
           </div>
           <div className="bg-secondary/30 rounded-md p-2">
             <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground mb-1">
               <Clock className="w-3 h-3 text-blue-400" />
               <span>LATENCY</span>
             </div>
-            <div className="text-xs font-mono font-bold">{data.latency}ms</div>
+            <div className="text-xs font-mono font-bold">{data?.latency || 0}ms</div>
           </div>
         </div>
 
         <div className="space-y-2 relative z-10">
           <div className="flex justify-between items-center text-[10px] uppercase font-bold text-muted-foreground tracking-widest">
             <span>Orchestration Efficiency</span>
-            <span className="text-primary">{(data.confidence * 100).toFixed(0)}%</span>
+            <span className="text-primary">{((data?.confidence || 0) * 100).toFixed(0)}%</span>
           </div>
           <div className="h-1 bg-secondary rounded-full overflow-hidden">
             <motion.div 
               initial={{ width: 0 }}
-              animate={{ width: `${data.confidence * 100}%` }}
+              animate={{ width: `${(data?.confidence || 0) * 100}%` }}
               className="h-full bg-primary"
             />
           </div>
         </div>
 
-        {data.activeTasks.length > 0 && (
+        {data?.activeTasks && data.activeTasks.length > 0 && (
           <div className="mt-3 pt-3 border-t border-white/5 space-y-1 relative z-10">
             {data.activeTasks.slice(0, 1).map((task, i) => (
               <div key={i} className="text-[11px] text-primary/70 italic flex items-center gap-2">

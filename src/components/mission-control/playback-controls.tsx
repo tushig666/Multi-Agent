@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -12,7 +13,6 @@ import {
   ChevronUp
 } from 'lucide-react';
 import { useMissionStore } from '@/stores/mission-store';
-import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
 
 export const PlaybackControls = () => {
