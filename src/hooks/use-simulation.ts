@@ -3,15 +3,15 @@
 
 import { useEffect, useRef } from 'react';
 import { useMissionStore } from '@/stores/mission-store';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { 
   collection, 
   doc, 
-  setDoc, 
   addDoc, 
   serverTimestamp, 
   updateDoc,
-  increment
+  increment,
+  setDoc
 } from 'firebase/firestore';
 import { simulateAgentCollaboration } from '@/ai/flows/simulate-agent-collaboration-flow';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -24,6 +24,7 @@ const AGENT_IDS = [
 
 export const useSimulation = () => {
   const db = useFirestore();
+  const { user } = useUser();
   const { 
     isSimulating, 
     playbackSpeed,
@@ -33,6 +34,7 @@ export const useSimulation = () => {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    // Only run simulation if active and database is available
     if (!isSimulating || !db) {
       if (timerRef.current) clearInterval(timerRef.current);
       return;
@@ -53,19 +55,20 @@ export const useSimulation = () => {
       const receiverRef = doc(db, 'agents', receiverId);
 
       try {
-        // 1. Update status to 'thinking' in Firestore
-        updateDoc(senderRef, { status: 'thinking' });
+        // Update status to 'thinking' in Firestore
+        // Use setDoc with merge to ensure agent exists in the DB
+        setDoc(senderRef, { status: 'thinking' }, { merge: true });
 
-        // 2. Call Genkit Simulation Flow
+        // Call Genkit Simulation Flow
         const result = await simulateAgentCollaboration({
-          taskDescription: "Cross-cluster orchestration and memory pruning.",
+          taskDescription: "Cross-cluster orchestration and neural memory pruning.",
           numMessagesToGenerate: 3
         });
 
         const randomMsg = result.messages[0];
         const tokensGenerated = Math.floor(Math.random() * 500) + 100;
 
-        // 3. Simulate generation delay
+        // Simulate generation delay
         setTimeout(() => {
           // Update Sender state
           updateDoc(senderRef, { 
@@ -74,19 +77,20 @@ export const useSimulation = () => {
             activeTasks: [randomMsg.content]
           });
 
-          // 4. Save Message & Log
-          const msgRef = collection(db, 'messages');
-          addDoc(msgRef, {
+          // Save Message & Log
+          const msgData = {
             senderId,
             receiverId,
             content: randomMsg.content,
             timestamp: serverTimestamp(),
             priority: Math.random() > 0.8 ? 'high' : 'medium'
-          }).catch(async (e) => {
+          };
+
+          addDoc(collection(db, 'messages'), msgData).catch(async () => {
             errorEmitter.emit('permission-error', new FirestorePermissionError({
               path: 'messages',
               operation: 'create',
-              requestResourceData: { senderId, content: randomMsg.content }
+              requestResourceData: msgData
             }));
           });
 
@@ -98,12 +102,12 @@ export const useSimulation = () => {
             type: 'info'
           });
 
-          // 5. Shift focus to receiver
+          // Shift focus to receiver
           setTimeout(() => {
-            updateDoc(receiverRef, { 
+            setDoc(receiverRef, { 
               status: 'planning',
               latency: Math.floor(Math.random() * 200) + 20
-            });
+            }, { merge: true });
             
             setTimeout(() => {
               updateDoc(senderRef, { status: 'idle', activeTasks: [] });
@@ -115,11 +119,12 @@ export const useSimulation = () => {
         }, 1500 / playbackSpeed);
 
       } catch (error) {
-        updateDoc(senderRef, { status: 'error' });
+        console.error("Simulation step failed:", error);
+        updateDoc(senderRef, { status: 'error' }).catch(() => {});
       }
     };
 
-    // Run first step immediately, then interval
+    // Run first step immediately, then on interval
     runSimulationStep();
     timerRef.current = setInterval(runSimulationStep, 10000 / playbackSpeed);
 

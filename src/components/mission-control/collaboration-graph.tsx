@@ -19,8 +19,10 @@ import { AgentNode } from './agent-node';
 import { useMissionStore } from '@/stores/mission-store';
 import { Map, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { useFirestore, useCollection, useUser } from '@/firebase';
+import { collection, query, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const nodeTypes = {
   agentNode: AgentNode,
@@ -41,10 +43,11 @@ const initialEdges: Edge[] = [];
 
 export const CollaborationGraph = () => {
   const db = useFirestore();
+  const { user } = useUser();
   const { agents } = useMissionStore();
   
   const messagesQuery = useMemo(() => 
-    query(collection(db, 'messages'), orderBy('timestamp', 'desc'), limit(10))
+    query(collection(db, 'messages'), orderBy('timestamp', 'desc'), limit(15))
   , [db]);
   const { data: firebaseMessages } = useCollection(messagesQuery);
 
@@ -52,54 +55,63 @@ export const CollaborationGraph = () => {
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const [showMiniMap, setShowMiniMap] = useState(false);
 
+  // Sync node data with the mission store (which is synced with Firestore)
   useEffect(() => {
     setNodes((nds) => 
       nds.map((node) => ({
         ...node,
-        data: agents[node.id] || {},
+        data: agents[node.id] || { id: node.id, status: 'idle', role: node.id },
       }))
     );
   }, [agents, setNodes]);
 
+  // Visualize messages as animated edges in the graph
   useEffect(() => {
     if (!firebaseMessages || firebaseMessages.length === 0) return;
     
-    const lastMessage = firebaseMessages[0];
-    const newEdgeId = `edge-${lastMessage.id}`;
-    
-    const newEdge: Edge = {
-      id: newEdgeId,
-      source: lastMessage.senderId,
-      target: lastMessage.receiverId,
+    const newEdges = firebaseMessages.map((msg: any) => ({
+      id: `edge-${msg.id}`,
+      source: msg.senderId,
+      target: msg.receiverId,
       animated: true,
       style: { 
-        stroke: '#4DF4F4', 
-        strokeWidth: lastMessage.priority === 'high' ? 4 : 2,
-        opacity: 0.6
+        stroke: msg.priority === 'high' ? '#4DF4F4' : '#2494D9', 
+        strokeWidth: msg.priority === 'high' ? 3 : 1.5,
+        opacity: 0.8
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: '#4DF4F4',
+        color: msg.priority === 'high' ? '#4DF4F4' : '#2494D9',
       },
-    };
+    }));
 
-    setEdges((eds) => {
-      const exists = eds.find(e => e.id === newEdgeId);
-      if (exists) return eds;
-      const limitedEds = eds.slice(-9);
-      return addEdge(newEdge, limitedEds);
-    });
-
-    const timer = setTimeout(() => {
-      setEdges((eds) => eds.filter(e => e.id !== newEdgeId));
-    }, 5000);
-
-    return () => clearTimeout(timer);
+    setEdges(newEdges);
   }, [firebaseMessages, setEdges]);
 
+  // Persist manual connections to Firestore as real messages
   const onConnect = useCallback(
-    (params: Connection) => setEdges((eds) => addEdge(params, eds)),
-    [setEdges]
+    (params: Connection) => {
+      if (!db || !user || !params.source || !params.target) return;
+
+      const messageData = {
+        senderId: params.source,
+        receiverId: params.target,
+        content: "Manual linkage established by Operator.",
+        timestamp: serverTimestamp(),
+        priority: 'high'
+      };
+
+      addDoc(collection(db, 'messages'), messageData)
+        .catch(async () => {
+          const permissionError = new FirestorePermissionError({
+            path: 'messages',
+            operation: 'create',
+            requestResourceData: messageData
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        });
+    },
+    [db, user]
   );
 
   return (
@@ -116,7 +128,7 @@ export const CollaborationGraph = () => {
       >
         <Background color="#ffffff05" gap={20} />
         <Controls 
-          className="bg-secondary/80 border-white/5 rounded-lg" 
+          className="[&_button]:!bg-secondary/80 [&_button]:!border-white/5 [&_button_svg]:!fill-primary" 
           showInteractive={false}
         />
         
@@ -132,9 +144,9 @@ export const CollaborationGraph = () => {
           {showMiniMap && (
             <div className="bg-card/90 backdrop-blur-md border border-white/5 rounded-lg overflow-hidden shadow-2xl">
               <MiniMap 
-                className="!m-0" 
+                className="!m-0 bg-secondary/50" 
                 maskColor="rgba(0,0,0,0.3)"
-                nodeColor={() => '#2494D9'}
+                nodeColor={(n) => n.id === 'engineer' ? '#2494D9' : '#ffffff20'}
               />
             </div>
           )}

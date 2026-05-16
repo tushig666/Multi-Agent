@@ -8,8 +8,8 @@ import { useMissionStore } from '@/stores/mission-store';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { useFirestore } from '@/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { 
   Select,
   SelectContent,
@@ -18,10 +18,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from '@/hooks/use-toast';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export const AgentInspector = () => {
   const db = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
   const { agents } = useMissionStore();
   const [selectedId, setSelectedId] = useState('engineer');
@@ -31,29 +33,48 @@ export const AgentInspector = () => {
 
   if (!agent) return null;
 
-  const handleDeploy = async () => {
+  const handleDeploy = () => {
     if (!db) return;
-    setIsDeploying(true);
-    try {
-      const agentRef = doc(db, 'agents', selectedId);
-      // Persist configuration to Firestore
-      await updateDoc(agentRef, {
-        temperature: agent.temperature,
-        updatedAt: new Date().getTime()
+    if (!user) {
+      toast({
+        title: "Access Denied",
+        description: "Please sign in to modify agent parameters.",
+        variant: "destructive"
       });
+      return;
+    }
+
+    setIsDeploying(true);
+    const agentRef = doc(db, 'agents', selectedId);
+    
+    // Using setDoc with merge to ensure doc exists and follow non-blocking pattern
+    setDoc(agentRef, {
+      temperature: agent.temperature,
+      updatedAt: serverTimestamp()
+    }, { merge: true })
+    .then(() => {
       toast({
         title: "Configuration Deployed",
         description: `Neural parameters synchronized for ${agent.role}.`,
       });
-    } catch (e) {
+    })
+    .catch(async (serverError) => {
+      const permissionError = new FirestorePermissionError({
+        path: agentRef.path,
+        operation: 'update',
+        requestResourceData: { temperature: agent.temperature }
+      });
+      errorEmitter.emit('permission-error', permissionError);
+      
       toast({
         title: "Deployment Failed",
-        description: "Verify operational clearance and network status.",
+        description: "Verify your security clearance level.",
         variant: "destructive"
       });
-    } finally {
+    })
+    .finally(() => {
       setIsDeploying(false);
-    }
+    });
   };
 
   const updateLocalAgent = (id: string, updates: any) => {
@@ -108,7 +129,7 @@ export const AgentInspector = () => {
           <div className="flex items-center justify-between">
             <Label className="text-[11px] font-medium text-foreground/80 flex items-center gap-2">
               <Zap className="w-3.5 h-3.5 text-yellow-500" />
-              Token Limit (Current)
+              Token Usage
             </Label>
             <span className="text-[11px] font-mono font-bold text-primary">{Math.floor(agent.tokenUsage / 1000)}k</span>
           </div>
@@ -162,7 +183,7 @@ export const AgentInspector = () => {
         <div className="p-3 bg-secondary/30 rounded-lg border border-white/5 flex gap-3">
           <Info className="w-4 h-4 text-primary shrink-0" />
           <p className="text-[10px] text-muted-foreground leading-tight">
-            Deploying configuration will propagate neural changes to all distributed nodes in real-time.
+            Deploying configuration will propagate neural changes to all distributed nodes in real-time via Firestore.
           </p>
         </div>
         <button 
