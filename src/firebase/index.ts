@@ -4,16 +4,26 @@ import { getFirestore, Firestore } from 'firebase/firestore';
 import { getAuth, Auth } from 'firebase/auth';
 import { firebaseConfig } from './config';
 
+let appInstance: FirebaseApp | undefined;
+let dbInstance: Firestore | undefined;
+let authInstance: Auth | undefined;
+
 export function initializeFirebase(): {
   app: FirebaseApp;
   db: Firestore;
   auth: Auth;
 } {
-  const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-  const db = getFirestore(app);
-  const auth = getAuth(app);
+  if (!appInstance) {
+    appInstance = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+    dbInstance = getFirestore(appInstance);
+    authInstance = getAuth(appInstance);
+  }
 
-  return { app, db, auth };
+  return { 
+    app: appInstance, 
+    db: dbInstance!, 
+    auth: authInstance! 
+  };
 }
 
 export * from './provider';

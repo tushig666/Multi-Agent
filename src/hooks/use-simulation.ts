@@ -3,7 +3,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useMissionStore } from '@/stores/mission-store';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { 
   collection, 
   doc, 
@@ -22,21 +22,34 @@ const AGENT_IDS = [
   'security', 'qa', 'devops', 'strategist'
 ];
 
+const AGENT_ROLES: Record<string, string> = {
+  engineer: 'Engineer',
+  research: 'Research',
+  designer: 'Designer',
+  'product-manager': 'Product Manager',
+  security: 'Security',
+  qa: 'QA',
+  devops: 'DevOps',
+  strategist: 'Strategist'
+};
+
 export const useSimulation = () => {
   const db = useFirestore();
-  const { user } = useUser();
-  const { 
-    isSimulating, 
-    playbackSpeed,
-    agents 
-  } = useMissionStore();
+  const { isSimulating, playbackSpeed } = useMissionStore();
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutsRef = useRef<NodeJS.Timeout[]>([]);
+
+  const clearAllTimers = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    timeoutsRef.current.forEach(clearTimeout);
+    timeoutsRef.current = [];
+  };
 
   useEffect(() => {
     // Only run simulation if active and database is available
     if (!isSimulating || !db) {
-      if (timerRef.current) clearInterval(timerRef.current);
+      clearAllTimers();
       return;
     }
 
@@ -48,29 +61,24 @@ export const useSimulation = () => {
         receiverId = AGENT_IDS[Math.floor(Math.random() * AGENT_IDS.length)];
       }
 
-      const sender = agents[senderId];
-      if (!sender) return;
-
       const senderRef = doc(db, 'agents', senderId);
       const receiverRef = doc(db, 'agents', receiverId);
 
       try {
-        // Update status to 'thinking' in Firestore
-        // Use setDoc with merge to ensure agent exists in the DB
+        // Step 1: Thinking
         setDoc(senderRef, { status: 'thinking' }, { merge: true });
 
         // Call Genkit Simulation Flow
         const result = await simulateAgentCollaboration({
           taskDescription: "Cross-cluster orchestration and neural memory pruning.",
-          numMessagesToGenerate: 3
+          numMessagesToGenerate: 1
         });
 
         const randomMsg = result.messages[0];
         const tokensGenerated = Math.floor(Math.random() * 500) + 100;
 
-        // Simulate generation delay
-        setTimeout(() => {
-          // Update Sender state
+        // Step 2: Generating
+        const t1 = setTimeout(() => {
           updateDoc(senderRef, { 
             status: 'generating', 
             tokenUsage: increment(tokensGenerated),
@@ -97,26 +105,33 @@ export const useSimulation = () => {
           addDoc(collection(db, 'logs'), {
             timestamp: serverTimestamp(),
             agentId: senderId,
-            role: sender.role,
+            role: AGENT_ROLES[senderId],
             message: randomMsg.content,
             type: 'info'
           });
 
-          // Shift focus to receiver
-          setTimeout(() => {
+          // Step 3: Shift focus to receiver
+          const t2 = setTimeout(() => {
             setDoc(receiverRef, { 
               status: 'planning',
               latency: Math.floor(Math.random() * 200) + 20
             }, { merge: true });
             
-            setTimeout(() => {
+            // Step 4: Reset states after some time
+            const t3 = setTimeout(() => {
               updateDoc(senderRef, { status: 'idle', activeTasks: [] });
               updateDoc(receiverRef, { status: 'idle' });
             }, 2000 / playbackSpeed);
 
+            timeoutsRef.current.push(t3);
+
           }, 1000 / playbackSpeed);
 
+          timeoutsRef.current.push(t2);
+
         }, 1500 / playbackSpeed);
+
+        timeoutsRef.current.push(t1);
 
       } catch (error) {
         console.error("Simulation step failed:", error);
@@ -128,8 +143,8 @@ export const useSimulation = () => {
     runSimulationStep();
     timerRef.current = setInterval(runSimulationStep, 10000 / playbackSpeed);
 
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isSimulating, playbackSpeed, agents, db]);
+    return () => clearAllTimers();
+    // Removed 'agents' from dependency array to break the infinite loop
+    // where agent updates trigger effect re-runs which trigger more agent updates.
+  }, [isSimulating, playbackSpeed, db]);
 };
