@@ -1,0 +1,66 @@
+
+{
+  "entities": {
+    "Agent": {
+      "title": "Agent",
+      "description": "An autonomous AI agent participating in the mission.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "role": { "type": "string" },
+        "status": { "type": "string", "enum": ["idle", "thinking", "planning", "generating", "blocked", "error", "completed"] },
+        "tokenUsage": { "type": "number" },
+        "latency": { "type": "number" },
+        "activeTasks": { "type": "array", "items": { "type": "string" } },
+        "confidence": { "type": "number" },
+        "memoryUsage": { "type": "number" },
+        "model": { "type": "string" },
+        "temperature": { "type": "number" }
+      },
+      "required": ["id", "role", "status"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A communication packet exchanged between agents.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "content": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] }
+      },
+      "required": ["senderId", "receiverId", "content", "timestamp"]
+    },
+    "LogEntry": {
+      "title": "LogEntry",
+      "description": "A system-level event log.",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "number" },
+        "agentId": { "type": "string" },
+        "role": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["info", "warn", "error", "success"] }
+      },
+      "required": ["timestamp", "agentId", "message", "type"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/agents/{agentId}": {
+      "schema": { "$ref": "#/backend/entities/Agent" },
+      "description": "Real-time state for individual AI agents."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/backend/entities/Message" },
+      "description": "Persistent record of all agent communications."
+    },
+    "/logs/{logId}": {
+      "schema": { "$ref": "#/backend/entities/LogEntry" },
+      "description": "System event audit trail."
+    }
+  }
+}
