@@ -17,7 +17,7 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 import { AgentNode } from './agent-node';
 import { useMissionStore } from '@/stores/mission-store';
-import { Map, EyeOff, Activity, Share2, Zap } from 'lucide-react';
+import { Map as MapIcon, EyeOff, Activity, Share2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -47,7 +47,7 @@ const GraphDataNodes = () => {
   const [dots, setDots] = useState<{ x: number; y: number; delay: number; duration: number; size: number }[]>([]);
 
   useEffect(() => {
-    // Generate bars on client mount only to fix hydration
+    // Generate dots on client mount only to fix hydration
     const newDots = Array.from({ length: 120 }).map(() => ({
       x: Math.random() * 100,
       y: Math.random() * 100,
@@ -136,6 +136,7 @@ export const CollaborationGraph = () => {
     }));
 
     // Merge with existing edges to maintain manual connections optimistically
+    // We use native Map here, so MapIcon should not shadow it.
     setEdges((currentEdges) => {
       const edgeMap = new Map();
       [...currentEdges, ...newEdges].forEach(e => edgeMap.set(`${e.source}-${e.target}`, e));
@@ -252,7 +253,7 @@ export const CollaborationGraph = () => {
             onClick={() => setShowMiniMap(!showMiniMap)}
             className="bg-secondary/90 border-white/10 hover:bg-secondary text-muted-foreground hover:text-primary shadow-2xl rounded-full w-12 h-12"
           >
-            {showMiniMap ? <EyeOff className="w-5 h-5" /> : <Map className="w-5 h-5" />}
+            {showMiniMap ? <EyeOff className="w-5 h-5" /> : <MapIcon className="w-5 h-5" />}
           </Button>
           {showMiniMap && (
             <motion.div 
