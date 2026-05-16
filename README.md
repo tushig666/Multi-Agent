@@ -1,52 +1,41 @@
-
 # Multi-Agent Mission Control
 
 A high-fidelity real-time orchestration dashboard visualizing autonomous AI collaboration. Built for elite-level AI infrastructure and mission control observability.
 
-## 🚀 Engineering Rationale
+---
 
-This project serves as a flagship demonstration of modern distributed AI orchestration. It focuses on the complex visualization of multi-agent interactions, leveraging reactive graph topologies and streaming event architectures.
+## 🇺🇸 English
+**Multi-Agent Mission Control** is a high-performance system designed to visualize, orchestrate, and monitor autonomous AI agents in real-time.
 
-### Key Architectural Pillars
-- **State Sovereignty**: Utilizing Zustand for modular, atomic state updates across graph, terminal, and inspector modules.
-- **Topological Visualization**: Implementing React Flow with custom edge routing and animated transmission packets to represent active AI communication.
-- **Temporal Replay Engine**: A synchronized playback system allowing historical session scrubbing and state restoration.
-- **Cinematic UI/UX**: GPU-optimized animations via Framer Motion, layered glassmorphism, and high-density data visualization inspired by Palantir and SpaceX mission control.
-
-## 🛠 Tech Stack
-
-- **Framework**: Next.js 15 (App Router)
-- **Visualization**: React Flow (Node-based Graph System)
-- **Animation**: Framer Motion
-- **Styling**: Tailwind CSS (PostCSS)
-- **State**: Zustand
-- **Observability**: Recharts (Real-time telemetry)
-- **AI Backend**: Genkit (Simulated agent behaviors)
-
-## 📂 Project Structure
-
-```text
-src/
-├── ai/                # Genkit flows for agent behavior simulation
-├── app/               # Next.js App Router & Global Styles
-├── components/        # Production-grade UI & Domain Modules
-│   └── mission-control/
-│       ├── collaboration-graph.tsx
-│       ├── terminal-panel.tsx
-│       └── metrics-panel.tsx
-├── hooks/             # Simulation engine & observability hooks
-├── lib/               # Utility functions & core constants
-├── stores/            # Zustand state architecture
-├── types/             # Strict TypeScript definitions
-└── styles/            # Design tokens & theme configuration
-```
-
-## 🚥 Getting Started
-
-1. Install dependencies: `npm install`
-2. Run development server: `npm run dev`
-3. Launch simulation: Use the primary "Play" control in the bottom right panel.
+### Key Features
+- **Topological Visualization**: Reactive graph system for agent interactions.
+- **Manual Orchestration**: Connect agents via "energy strings" (n8n-style) to define workflows.
+- **Real-time Telemetry**: Live tracking of token usage, latency, and cluster health.
+- **Security Protocols**: Multi-level clearance and encrypted identity management.
 
 ---
 
-*Built with precision for the next generation of AI Infrastructure.*
+## 🇯🇵 日本語 (Japanese)
+**マルチエージェント・ミッションコントロール**は、自律型AIエージェントのコラボレーションをリアルタイムで可視化、統合、監視するための高性能システムです。
+
+### 主な機能
+- **トポロジー可視化**: エージェント間の相互作用を動的なグラフシステムで表示。
+- **手動オーケストレーション**: n8nスタイルの「エナジー・ストリング」でエージェントを接続し、ワークフローを定義。
+- **リアルタイム・テレメトリ**: トークン使用量、レイテンシ、クラスターの健全性をライブ追跡。
+- **セキュリティ・プロトコル**: マルチレベルのアクセス権限と暗号化されたアイデンティティ管理。
+
+---
+
+## 🇲🇳 Монгол (Mongolian)
+**Multi-Agent Mission Control** нь бие даасан хиймэл оюун ухааны агентуудын хамтын ажиллагааг бодит цагт дүрслэх, удирдах болон хянах зориулалттай өндөр хүчин чадалтай систем юм.
+
+### Гол онцлогууд
+- **График дүрслэл**: Агентуудын харилцан үйлчлэлийг динамик зангилаа системээр харах.
+- **Гар удирдлага**: n8n загварын "утас"-аар агентуудыг холбож, ажлын урсгалыг тодорхойлох.
+- **Бодит цагийн хяналт**: Токен ашиглалт, хүлээлтийн хугацаа болон кластерын төлөв байдлыг шууд хянах.
+- **Аюулгүй байдлын протокол**: Олон шатлалт хандалтын эрх болон нууцлагдсан танилт баталгаажуулалт.
+
+---
+
+## 🛠 Tech Stack
+- **Next.js 15** | **React Flow** | **Framer Motion** | **Zustand** | **Firebase** | **Genkit**
