@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -25,7 +24,10 @@ import {
   User,
   Shield,
   HelpCircle,
-  LogIn
+  LogIn,
+  UserCircle,
+  Check,
+  Loader2
 } from 'lucide-react';
 import { ReactFlowProvider } from 'reactflow';
 import { 
@@ -36,10 +38,21 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogFooter, 
+  DialogHeader, 
+  DialogTitle 
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useCollection, useAuth } from '@/firebase';
 import { collection, query, orderBy, limit, doc, setDoc } from 'firebase/firestore';
-import { signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { signInWithPopup, GoogleAuthProvider, signOut, updateProfile } from 'firebase/auth';
 
 export default function MissionControlPage() {
   const { user, loading: authLoading } = useUser();
@@ -69,6 +82,17 @@ export default function MissionControlPage() {
   const [activeTab, setActiveTab] = useState('Dashboard');
   const [searchQuery, setSearchQuery] = useState('');
   const [hasNotifications, setHasNotifications] = useState(true);
+  
+  // Profile Modal State
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [newDisplayName, setNewDisplayName] = useState('');
+  const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+
+  useEffect(() => {
+    if (user?.displayName) {
+      setNewDisplayName(user.displayName);
+    }
+  }, [user]);
 
   useEffect(() => {
     setSyncTime(new Date().toLocaleTimeString());
@@ -81,7 +105,7 @@ export default function MissionControlPage() {
   const handleLogin = async () => {
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
-      toast({ title: "Authorized", description: "Biometric handshake successful." });
+      toast({ title: "Welcome", description: "Identity verified. Access granted." });
     } catch (e) {
       toast({ title: "Auth Failed", variant: "destructive" });
     }
@@ -89,7 +113,23 @@ export default function MissionControlPage() {
 
   const handleLogout = async () => {
     await signOut(auth);
-    toast({ title: "Session Terminated", description: "Safe disconnection confirmed." });
+    toast({ title: "Logged Out", description: "Your session has been terminated safely." });
+  };
+
+  const handleUpdateProfile = async () => {
+    if (!auth.currentUser) return;
+    setIsUpdatingProfile(true);
+    try {
+      await updateProfile(auth.currentUser, {
+        displayName: newDisplayName
+      });
+      toast({ title: "Profile Updated", description: "Operational profile has been synchronized." });
+      setIsProfileOpen(false);
+    } catch (e) {
+      toast({ title: "Update Failed", variant: "destructive" });
+    } finally {
+      setIsUpdatingProfile(false);
+    }
   };
 
   const handleNavClick = (label: string) => {
@@ -171,7 +211,7 @@ export default function MissionControlPage() {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-3 hover:bg-white/5 p-1.5 rounded-lg transition-all">
+                <button className="flex items-center gap-3 hover:bg-white/5 p-1.5 rounded-lg transition-all group">
                   <div className="text-right hidden sm:block">
                     <div className="text-xs font-bold uppercase tracking-tighter truncate max-w-[120px]">
                       {user.displayName || 'Authorized Personnel'}
@@ -180,24 +220,40 @@ export default function MissionControlPage() {
                       SEC-Level 4
                     </div>
                   </div>
-                  <div className="w-9 h-9 bg-primary/20 rounded-full border border-primary/30 flex items-center justify-center overflow-hidden">
-                    <img src={user.photoURL || "https://picsum.photos/seed/profile/100/100"} alt="Profile" className="w-full h-full object-cover" />
+                  <div className="w-9 h-9 bg-primary/20 rounded-full border border-primary/30 flex items-center justify-center overflow-hidden ring-0 group-hover:ring-2 ring-primary/30 transition-all">
+                    {user.photoURL ? (
+                      <img src={user.photoURL} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                      <UserCircle className="w-6 h-6 text-primary/60" />
+                    )}
                   </div>
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-popover border-white/5 w-56">
-                <DropdownMenuLabel className="text-xs uppercase font-bold tracking-widest">Personnel Profile</DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="bg-popover border-white/5 w-64 p-2 shadow-2xl">
+                <DropdownMenuLabel className="text-xs uppercase font-bold tracking-widest px-2 py-3 flex items-center gap-2">
+                  <Activity className="w-3.5 h-3.5 text-primary" />
+                  Operator Profile
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-white/5" />
-                <DropdownMenuItem className="text-xs flex items-center gap-2 cursor-pointer">
-                  <User className="w-3.5 h-3.5" /> {user.email}
+                <div className="px-2 py-4 space-y-1">
+                  <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">Current Identity</div>
+                  <div className="text-sm font-bold truncate">{user.displayName || 'Anonymous'}</div>
+                  <div className="text-[11px] text-muted-foreground truncate">{user.email}</div>
+                </div>
+                <DropdownMenuSeparator className="bg-white/5" />
+                <DropdownMenuItem 
+                  onClick={() => setIsProfileOpen(true)}
+                  className="text-xs flex items-center gap-2 cursor-pointer py-2.5 hover:bg-primary/10 hover:text-primary transition-colors"
+                >
+                  <User className="w-3.5 h-3.5" /> Profile Settings
                 </DropdownMenuItem>
-                <DropdownMenuItem className="text-xs flex items-center gap-2 cursor-pointer">
-                  <Shield className="w-3.5 h-3.5" /> Operations Protocol
+                <DropdownMenuItem className="text-xs flex items-center gap-2 cursor-pointer py-2.5 hover:bg-primary/10 hover:text-primary transition-colors">
+                  <Shield className="w-3.5 h-3.5" /> Security Protocol
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-white/5" />
                 <DropdownMenuItem 
                   onClick={handleLogout}
-                  className="text-xs flex items-center gap-2 text-destructive cursor-pointer hover:bg-destructive/10"
+                  className="text-xs flex items-center gap-2 text-destructive cursor-pointer hover:bg-destructive/10 py-2.5"
                 >
                   <LogOut className="w-3.5 h-3.5" /> Terminate Session
                 </DropdownMenuItem>
@@ -206,14 +262,66 @@ export default function MissionControlPage() {
           ) : (
             <button 
               onClick={handleLogin}
-              className="flex items-center gap-2 px-4 py-2 bg-primary/10 border border-primary/30 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:bg-primary/20 transition-all text-primary"
+              className="flex items-center gap-2 px-6 py-2 bg-primary text-white border border-primary/30 rounded-lg text-[12px] font-bold uppercase tracking-widest hover:bg-primary/80 transition-all shadow-[0_0_15px_rgba(36,148,217,0.3)]"
             >
               <LogIn className="w-4 h-4" />
-              Establish Link
+              Sign In
             </button>
           )}
         </div>
       </header>
+
+      {/* Profile Dialog */}
+      <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+        <DialogContent className="bg-popover border-white/5 sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold uppercase tracking-widest flex items-center gap-2">
+              <UserCircle className="w-5 h-5 text-primary" />
+              Operator Information
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Update your public operational handle within the mission cluster.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="name" className="text-xs font-bold uppercase text-muted-foreground">Display Name</Label>
+              <Input
+                id="name"
+                value={newDisplayName}
+                onChange={(e) => setNewDisplayName(e.target.value)}
+                className="bg-secondary/50 border-white/5 font-mono text-sm h-11"
+                placeholder="Enter new handle..."
+              />
+            </div>
+            <div className="grid gap-2 opacity-50 select-none">
+              <Label className="text-xs font-bold uppercase text-muted-foreground">Email Address</Label>
+              <Input
+                disabled
+                value={user?.email || ''}
+                className="bg-secondary/30 border-white/5 font-mono text-sm h-11"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              type="submit" 
+              onClick={handleUpdateProfile}
+              disabled={isUpdatingProfile}
+              className="w-full bg-primary hover:bg-primary/80 font-bold uppercase tracking-widest text-xs h-11"
+            >
+              {isUpdatingProfile ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Check className="w-4 h-4" />
+                  Synchronize Profile
+                </div>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="relative z-10 flex-1 grid grid-cols-12 auto-rows-min lg:grid-rows-6 gap-4 min-h-0">
         <section className="col-span-12 lg:col-span-8 row-span-4 glass-panel rounded-xl overflow-hidden relative min-h-[500px]">
