@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -105,7 +104,7 @@ export const CollaborationGraph = () => {
       >
         <Background color="#ffffff05" gap={20} />
         <Controls 
-          className="bg-secondary/80 border-white/5 rounded-lg fill-white" 
+          className="bg-secondary/80 border-white/5 rounded-lg fill-primary" 
           showInteractive={false}
         />
         
