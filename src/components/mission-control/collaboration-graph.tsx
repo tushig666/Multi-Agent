@@ -52,21 +52,21 @@ const GraphDataNodes = () => {
       x: Math.random() * 100,
       y: Math.random() * 100,
       delay: Math.random() * 4, 
-      duration: Math.random() * 6 + 4,
-      size: Math.random() * 3 + 1.5,
+      duration: Math.random() * 8 + 6, // Slower pulse duration
+      size: Math.random() * 2 + 1, // Lighter, smaller dots
     }));
     setDots(newDots);
   }, []);
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-60">
+    <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
       {dots.map((dot, i) => (
         <motion.div
           key={i}
           initial={{ opacity: 0, scale: 0 }}
           animate={{ 
-            opacity: [0, 1, 0],
-            scale: [0.3, 1.2, 0.3],
+            opacity: [0, 1, 0], // Reached full opacity 1 at peak
+            scale: [0.3, 1.1, 0.3],
           }}
           transition={{
             duration: dot.duration,
@@ -80,9 +80,9 @@ const GraphDataNodes = () => {
             top: `${dot.y}%`,
             width: `${dot.size}px`,
             height: `${dot.size}px`,
-            backgroundColor: '#00d2ff',
+            backgroundColor: '#bae6fd', // Brighter, lighter blue (sky-200)
             borderRadius: '50%',
-            boxShadow: '0 0 15px #00d2ff, 0 0 30px #00d2ff',
+            boxShadow: '0 0 10px #bae6fd, 0 0 20px #7dd3fc', // Lighter electric blue glow
           }}
         />
       ))}
@@ -246,20 +246,12 @@ export const CollaborationGraph = () => {
           </div>
         </Panel>
 
-        <Panel position="bottom-right" className="flex flex-col items-end gap-2 p-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setShowMiniMap(!showMiniMap)}
-            className="bg-secondary/90 border-white/10 hover:bg-secondary text-muted-foreground hover:text-primary shadow-2xl rounded-full w-12 h-12"
-          >
-            {showMiniMap ? <EyeOff className="w-5 h-5" /> : <MapIcon className="w-5 h-5" />}
-          </Button>
+        <Panel position="bottom-right" className="flex flex-col items-end gap-2 p-2 pointer-events-auto">
           {showMiniMap && (
             <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="bg-card/95 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-2xl"
+              initial={{ opacity: 0, scale: 0.9, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              className="w-48 h-32 bg-card/95 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-2xl mb-2"
             >
               <MiniMap 
                 className="!m-0 bg-secondary/50" 
@@ -268,6 +260,14 @@ export const CollaborationGraph = () => {
               />
             </motion.div>
           )}
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setShowMiniMap(!showMiniMap)}
+            className="bg-secondary/90 border-white/10 hover:bg-secondary text-muted-foreground hover:text-primary shadow-2xl rounded-full w-12 h-12"
+          >
+            {showMiniMap ? <EyeOff className="w-5 h-5" /> : <MapIcon className="w-5 h-5" />}
+          </Button>
         </Panel>
       </ReactFlow>
     </div>
