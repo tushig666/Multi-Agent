@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CollaborationGraph } from '@/components/mission-control/collaboration-graph';
 import { TerminalPanel } from '@/components/mission-control/terminal-panel';
@@ -25,6 +25,12 @@ import { ReactFlowProvider } from 'reactflow';
 export default function MissionControlPage() {
   // Initialize the simulation engine
   useSimulation();
+
+  const [syncTime, setSyncTime] = useState<string>("");
+
+  useEffect(() => {
+    setSyncTime(new Date().toLocaleTimeString());
+  }, []);
 
   return (
     <main className="relative h-screen w-screen bg-background overflow-hidden flex flex-col p-4 gap-4">
@@ -140,7 +146,7 @@ export default function MissionControlPage() {
         <div className="flex items-center gap-4">
           <span className="text-primary/60">System Ready</span>
           <span className="w-px h-3 bg-white/10" />
-          <span>Last Synchronization: {new Date().toLocaleTimeString()}</span>
+          <span>Last Synchronization: {syncTime || "..."}</span>
         </div>
       </footer>
     </main>

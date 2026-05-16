@@ -1,7 +1,6 @@
-
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Play, 
@@ -25,6 +24,13 @@ export const PlaybackControls = () => {
     reset,
     messages
   } = useMissionStore();
+
+  const [barHeights, setBarHeights] = useState<number[]>([]);
+
+  useEffect(() => {
+    // Generate random heights only on the client to avoid hydration mismatch
+    setBarHeights(Array.from({ length: 120 }).map(() => Math.random() * 80 + 10));
+  }, []);
 
   return (
     <div className="glass-panel rounded-xl p-4 flex flex-col gap-4">
@@ -100,12 +106,12 @@ export const PlaybackControls = () => {
         <div className="relative h-12 bg-secondary/30 rounded-lg overflow-hidden border border-white/5">
           {/* Timeline segments visualization */}
           <div className="absolute inset-0 flex items-end gap-[2px] px-2 opacity-30">
-            {Array.from({ length: 120 }).map((_, i) => (
+            {barHeights.map((height, i) => (
               <div 
                 key={i} 
                 className="flex-1 bg-primary rounded-t-[1px]" 
                 style={{ 
-                  height: `${Math.random() * 80 + 10}%`,
+                  height: `${height}%`,
                   opacity: i < messages.length ? 1 : 0.2
                 }}
               />

@@ -1,12 +1,7 @@
-
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
@@ -16,18 +11,29 @@ import {
 import { Activity, Zap, Cpu, Server } from 'lucide-react';
 import { useMissionStore } from '@/stores/mission-store';
 
-const data = Array.from({ length: 20 }).map((_, i) => ({
-  time: i,
-  throughput: Math.floor(Math.random() * 50) + 10,
-  latency: Math.floor(Math.random() * 100) + 40,
-  utilization: Math.floor(Math.random() * 40) + 20,
-}));
+type MetricData = {
+  time: number;
+  throughput: number;
+  latency: number;
+  utilization: number;
+};
 
 export const MetricsPanel = () => {
   const { agents } = useMissionStore();
+  const [chartData, setChartData] = useState<MetricData[]>([]);
   
+  useEffect(() => {
+    const data = Array.from({ length: 20 }).map((_, i) => ({
+      time: i,
+      throughput: Math.floor(Math.random() * 50) + 10,
+      latency: Math.floor(Math.random() * 100) + 40,
+      utilization: Math.floor(Math.random() * 40) + 20,
+    }));
+    setChartData(data);
+  }, []);
+
   const totalTokens = Object.values(agents).reduce((acc, a) => acc + a.tokenUsage, 0);
-  const avgLatency = Object.values(agents).reduce((acc, a) => acc + a.latency, 0) / Object.keys(agents).length;
+  const avgLatency = Object.values(agents).reduce((acc, a) => acc + a.latency, 0) / (Object.keys(agents).length || 1);
 
   return (
     <div className="glass-panel rounded-xl p-4 flex flex-col gap-6 h-full">
@@ -56,7 +62,7 @@ export const MetricsPanel = () => {
           </div>
           <div className="h-[120px] w-full mt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data}>
+              <AreaChart data={chartData}>
                 <defs>
                   <linearGradient id="colorThr" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#2494D9" stopOpacity={0.3}/>
